@@ -26,7 +26,7 @@ This repository provides ESP-IDF and Arduino examples, factory firmware source, 
 
 ## 📦 Quick Start
 
-1. Download the tested combined factory firmware from [firmware](firmware/README.md).
+1. Download the merged factory firmware for your ESP32-P4 silicon revision from [firmware](firmware/README.md).
 2. Flash it with the command in that firmware entry.
 3. The firmware reports its selected display controller on the serial console during boot.
 

@@ -10,6 +10,7 @@
 #include "freertos/task.h"
 #include "lvgl.h"
 #include "sdkconfig.h"
+#include <atomic>
 
 namespace esp_brookesia::apps
 {
@@ -44,11 +45,10 @@ namespace esp_brookesia::apps
         ppa_client_handle_t _ppa_srm_handle = nullptr;
         esp_lcd_touch_handle_t _touch_handle = nullptr;
 
-        TaskHandle_t _preview_task_handle = nullptr;
-        TaskHandle_t _close_wait_task = nullptr;
+        std::atomic<bool> _preview_active{false};
+        std::atomic<bool> _preview_stop_requested{false};
         int _video_fd = -1;
         bool _video_driver_initialized = false;
-        bool _preview_running = false;
         bool _dummy_enabled = false;
         bool _lvgl_paused = false;
         bool _touch_active = false;
@@ -73,6 +73,7 @@ namespace esp_brookesia::apps
         esp_err_t handleFrame();
         void previewTask();
 
+        static void closeOnLvgl(void *arg);
         static void previewTaskEntry(void *arg);
     };
 

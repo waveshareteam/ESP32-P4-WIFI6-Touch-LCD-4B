@@ -26,7 +26,7 @@
 
 ## 📦 快速开始
 
-1. 从 [firmware](firmware/README_ZH.md) 下载经过实测的合并出厂固件。
+1. 从 [firmware](firmware/README_ZH.md) 下载与 ESP32-P4 芯片版本匹配的合并出厂固件。
 2. 按该条目中的命令烧录。
 3. 固件启动时会在串口输出所选的显示控制器。
 

@@ -16,6 +16,7 @@
 #include "esp_lv_adapter.h"
 #include "esp_video_device.h"
 #include "esp_video_init.h"
+#include "esp_video_ioctl.h"
 #include "linux/videodev2.h"
 
 #include <fcntl.h>
@@ -23,6 +24,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/ioctl.h>
+#include <sys/time.h>
 #include <unistd.h>
 
 #ifdef ESP_UTILS_LOG_TAG
@@ -122,6 +124,7 @@ namespace esp_brookesia::apps
         lv_obj_set_style_bg_color(lv_scr_act(), lv_color_black(), LV_PART_MAIN);
         lv_obj_set_style_bg_opa(lv_scr_act(), LV_OPA_COVER, LV_PART_MAIN);
         _status_label = lv_label_create(lv_scr_act());
+        lv_obj_null_on_delete(&_status_label);
         lv_label_set_text(_status_label, "Camera");
         lv_obj_set_width(_status_label, BSP_LCD_H_RES);
         lv_obj_set_style_text_align(_status_label, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN);
@@ -155,9 +158,9 @@ namespace esp_brookesia::apps
         requestStopPreview();
 
         bsp_display_lock(-1);
+        lv_async_call_cancel(closeOnLvgl, this);
         if (_status_label) {
             lv_obj_del(_status_label);
-            _status_label = nullptr;
         }
         bsp_display_unlock();
         return true;
@@ -190,23 +193,22 @@ namespace esp_brookesia::apps
 
     bool Camera::startPreview()
     {
-        if (_preview_task_handle) {
-            return true;
+        if (_preview_active.exchange(true)) {
+            return false;
         }
 
-        _preview_running = true;
+        _preview_stop_requested = false;
         BaseType_t ret = xTaskCreatePinnedToCore(
             previewTaskEntry,
             "camera_preview",
             PREVIEW_TASK_STACK_SIZE,
             this,
             PREVIEW_TASK_PRIORITY,
-            &_preview_task_handle,
+            nullptr,
             0);
 
         if (ret != pdPASS) {
-            _preview_running = false;
-            _preview_task_handle = nullptr;
+            _preview_active = false;
             ESP_LOGE(ESP_UTILS_LOG_TAG, "Create camera preview task failed");
             return false;
         }
@@ -216,21 +218,8 @@ namespace esp_brookesia::apps
 
     void Camera::requestStopPreview()
     {
-        if (!_preview_task_handle) {
-            stopDummyPreview();
-            releaseCameraBuffers();
-            return;
-        }
-
-        if (xTaskGetCurrentTaskHandle() == _preview_task_handle) {
-            _preview_running = false;
-            return;
-        }
-
-        _preview_running = false;
-        _close_wait_task = xTaskGetCurrentTaskHandle();
-        ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(1500));
-        _close_wait_task = nullptr;
+        // The preview task restores the display using the LVGL lock.
+        _preview_stop_requested = true;
     }
 
     esp_err_t Camera::initVideoDriver()
@@ -239,15 +228,22 @@ namespace esp_brookesia::apps
             return ESP_OK;
         }
 
+        ESP_RETURN_ON_ERROR(bsp_i2c_init(), ESP_UTILS_LOG_TAG, "Acquire shared camera I2C bus failed");
+        i2c_master_bus_handle_t i2c_handle = bsp_i2c_get_handle();
+        ESP_RETURN_ON_FALSE(i2c_handle != nullptr, ESP_ERR_INVALID_STATE, ESP_UTILS_LOG_TAG,
+                            "Shared camera I2C bus handle is missing");
+
         esp_video_init_csi_config_t csi_config[] = {
             {
                 .sccb_config = {
                     .init_sccb = false,
-                    .i2c_handle = bsp_i2c_get_handle(),
+                    .i2c_handle = i2c_handle,
                     .freq = CONFIG_BSP_I2C_CLK_SPEED_HZ,
                 },
                 .reset_pin = GPIO_NUM_NC,
                 .pwdn_pin = GPIO_NUM_NC,
+                // The DSI display already owns the shared MIPI PHY supply (LDO3).
+                .dont_init_ldo = true,
             },
         };
 
@@ -362,6 +358,13 @@ namespace esp_brookesia::apps
 
     esp_err_t Camera::setupCameraBuffers()
     {
+        // Let the preview task observe a stop request even if frames stop arriving.
+        struct timeval frame_timeout = {.tv_sec = 1, .tv_usec = 0};
+        if (ioctl(_video_fd, VIDIOC_S_DQBUF_TIMEOUT, &frame_timeout) != 0) {
+            ESP_LOGE(ESP_UTILS_LOG_TAG, "Set frame dequeue timeout failed");
+            return ESP_FAIL;
+        }
+
 #ifdef CONFIG_CACHE_L2_CACHE_LINE_SIZE
         _data_cache_line_size = CONFIG_CACHE_L2_CACHE_LINE_SIZE;
 #else
@@ -434,13 +437,8 @@ namespace esp_brookesia::apps
 
     void Camera::stopDummyPreview()
     {
-        if (_lvgl_paused) {
-            esp_lv_adapter_resume();
-            _lvgl_paused = false;
-        }
-
         if (_dummy_enabled && _display) {
-            esp_lv_adapter_set_dummy_draw(_display, false);
+            ESP_ERROR_CHECK_WITHOUT_ABORT(esp_lv_adapter_set_dummy_draw(_display, false));
             _dummy_enabled = false;
         }
 
@@ -454,17 +452,17 @@ namespace esp_brookesia::apps
 
     void Camera::releaseCameraBuffers()
     {
+        if (_video_fd >= 0) {
+            ::close(_video_fd);
+            _video_fd = -1;
+        }
+
         for (int i = 0; i < CAMERA_BUFFER_COUNT; i++) {
             if (_camera_buffers[i]) {
                 heap_caps_free(_camera_buffers[i]);
                 _camera_buffers[i] = nullptr;
             }
             _camera_buffer_lengths[i] = 0;
-        }
-
-        if (_video_fd >= 0) {
-            ::close(_video_fd);
-            _video_fd = -1;
         }
     }
 
@@ -567,11 +565,11 @@ namespace esp_brookesia::apps
         if (ret == ESP_OK) {
             ret = setupCameraBuffers();
         }
-        if (ret == ESP_OK) {
+        if (ret == ESP_OK && !_preview_stop_requested) {
             ret = startDummyPreview();
         }
 
-        if (ret == ESP_OK) {
+        if (ret == ESP_OK && !_preview_stop_requested) {
             int type = V4L2_BUF_TYPE_VIDEO_CAPTURE;
             if (ioctl(_video_fd, VIDIOC_STREAMON, &type) != 0) {
                 ESP_LOGE(ESP_UTILS_LOG_TAG, "VIDIOC_STREAMON failed");
@@ -579,12 +577,12 @@ namespace esp_brookesia::apps
             }
         }
 
-        while (_preview_running && ret == ESP_OK) {
-            ret = handleFrame();
+        while (!_preview_stop_requested && ret == ESP_OK) {
             if (shouldExitBySwipe()) {
                 request_close = true;
-                _preview_running = false;
+                break;
             }
+            ret = handleFrame();
         }
 
         if (_video_fd >= 0) {
@@ -595,18 +593,38 @@ namespace esp_brookesia::apps
         stopDummyPreview();
         releaseCameraBuffers();
 
-        _preview_running = false;
-        _preview_task_handle = nullptr;
-
-        if (_close_wait_task) {
-            xTaskNotifyGive(_close_wait_task);
+        const bool gui_locked = bsp_display_lock(-1);
+        if (gui_locked && request_close && !_preview_stop_requested) {
+            // Keep the swipe that closed the preview from reaching the launcher.
+            lv_indev_wait_release(bsp_display_get_input_dev());
+            if (lv_async_call(closeOnLvgl, this) != LV_RESULT_OK) {
+                ESP_LOGE(ESP_UTILS_LOG_TAG, "Queue camera close failed");
+            }
         }
-
-        if (request_close) {
-            notifyCoreClosed();
+        if (_lvgl_paused) {
+            ESP_ERROR_CHECK_WITHOUT_ABORT(esp_lv_adapter_resume());
+            _lvgl_paused = false;
+        }
+        _preview_active = false;
+        if (gui_locked) {
+            bsp_display_unlock();
         }
 
         vTaskDelete(NULL);
+    }
+
+    void Camera::closeOnLvgl(void *arg)
+    {
+        auto *camera = static_cast<Camera *>(arg);
+        if (camera->_preview_stop_requested) {
+            return;
+        }
+        if (auto *touch = bsp_display_get_input_dev()) {
+            lv_indev_reset(touch, nullptr);
+        }
+        if (!camera->notifyCoreClosed()) {
+            ESP_LOGE(ESP_UTILS_LOG_TAG, "Notify core closed failed");
+        }
     }
 
     void Camera::previewTaskEntry(void *arg)
