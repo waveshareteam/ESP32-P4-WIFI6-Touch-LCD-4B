@@ -10,8 +10,6 @@ The factory firmware also supports `ESP32-P4-86-Panel-ETH-2RO`. Select the image
 | --- | --- |
 | [ESP32-P4-WIFI6-Touch-LCD-4B_FactoryOnly_20261209.bin](ESP32-P4-WIFI6-Touch-LCD-4B_FactoryOnly_20261209.bin) | Latest factory firmware for ESP32-P4 silicon revisions 1.00–1.99 |
 | [ESP32-P4-WIFI6-Touch-LCD-4B_FactoryOnly_20261208.bin](ESP32-P4-WIFI6-Touch-LCD-4B_FactoryOnly_20261208.bin) | Latest factory firmware for ESP32-P4 silicon revisions 3.00–3.99 |
-| [ESP32-P4-WIFI6-Touch-LCD-4B_FactoryOnly_20261113.bin](ESP32-P4-WIFI6-Touch-LCD-4B_FactoryOnly_20261113.bin) | Previous factory firmware for ESP32-P4 silicon revisions 1.00–1.99 |
-| [ESP32-P4-WIFI6-Touch-LCD-4B_FactoryOnly_20261104.bin](ESP32-P4-WIFI6-Touch-LCD-4B_FactoryOnly_20261104.bin) | Previous factory firmware for ESP32-P4 silicon revisions 3.00–3.99 |
 
 Run these commands in this directory, replacing `<PORT>` with the board's serial port. Erasing flash removes existing settings and user data.
 

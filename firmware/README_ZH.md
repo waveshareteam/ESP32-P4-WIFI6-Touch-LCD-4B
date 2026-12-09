@@ -10,8 +10,6 @@ ESP32-P4-WIFI6-Touch-LCD-4B 的出厂固件。每个 BIN 都是从 `0x0` 烧录�
 | --- | --- |
 | [ESP32-P4-WIFI6-Touch-LCD-4B_FactoryOnly_20261209.bin](ESP32-P4-WIFI6-Touch-LCD-4B_FactoryOnly_20261209.bin) | 最新出厂固件，适用于 ESP32-P4 芯片版本 1.00–1.99 |
 | [ESP32-P4-WIFI6-Touch-LCD-4B_FactoryOnly_20261208.bin](ESP32-P4-WIFI6-Touch-LCD-4B_FactoryOnly_20261208.bin) | 最新出厂固件，适用于 ESP32-P4 芯片版本 3.00–3.99 |
-| [ESP32-P4-WIFI6-Touch-LCD-4B_FactoryOnly_20261113.bin](ESP32-P4-WIFI6-Touch-LCD-4B_FactoryOnly_20261113.bin) | 旧版出厂固件，适用于 ESP32-P4 芯片版本 1.00–1.99 |
-| [ESP32-P4-WIFI6-Touch-LCD-4B_FactoryOnly_20261104.bin](ESP32-P4-WIFI6-Touch-LCD-4B_FactoryOnly_20261104.bin) | 旧版出厂固件，适用于 ESP32-P4 芯片版本 3.00–3.99 |
 
 在本目录运行以下命令，将 `<PORT>` 替换为开发板对应的串口。整片擦除会清除已有设置和用户数据。
 
