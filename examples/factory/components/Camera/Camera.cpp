@@ -230,7 +230,7 @@ namespace esp_brookesia::apps
 
         // The board shares the display LDO and touch I2C bus with CSI.
         esp_err_t ret = esp_board_manager_init_device_by_name("camera");
-        if (ret == ESP_OK || ret == ESP_ERR_INVALID_STATE) {
+        if (ret == ESP_OK) {
             _video_driver_initialized = true;
             return ESP_OK;
         }

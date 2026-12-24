@@ -54,6 +54,17 @@ static esp_err_t acquire_codec(const char *name, bool *ready, esp_codec_dev_hand
     return ESP_OK;
 }
 
+esp_err_t managed_audio_enable_capture(esp_codec_dev_handle_t *adc)
+{
+    if (!adc) {
+        return ESP_ERR_INVALID_ARG;
+    }
+    if (!dac_ready || !rx_channel || adc_ready) {
+        return ESP_ERR_INVALID_STATE;
+    }
+    return acquire_codec("audio_adc", &adc_ready, adc);
+}
+
 void managed_audio_release(void)
 {
     if (adc_ready) {
@@ -92,7 +103,7 @@ esp_err_t managed_audio_init(audio_bus_profile_t profile, esp_codec_dev_handle_t
     ESP_GOTO_ON_ERROR(esp_board_periph_ref_handle("i2s_audio_in", (void **)&rx_channel), fail, TAG, "RX");
     ESP_GOTO_ON_ERROR(acquire_codec("audio_dac", &dac_ready, dac), fail, TAG, "ES8311");
     if (adc) {
-        ESP_GOTO_ON_ERROR(acquire_codec("audio_adc", &adc_ready, adc), fail, TAG, "ES7210");
+        ESP_GOTO_ON_ERROR(managed_audio_enable_capture(adc), fail, TAG, "ES7210");
     }
     return ESP_OK;
 fail:

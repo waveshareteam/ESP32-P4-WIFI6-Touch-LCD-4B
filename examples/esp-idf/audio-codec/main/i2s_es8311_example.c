@@ -30,7 +30,7 @@ static esp_err_t audio_devices_init(void)
 #if CONFIG_EXAMPLE_MODE_MUSIC
     ESP_RETURN_ON_ERROR(managed_audio_init(AUDIO_PCM_STEREO, &s_playback_dev, NULL), TAG, "Initialize PCM");
 #else
-    ESP_RETURN_ON_ERROR(managed_audio_init(AUDIO_VOICE_TDM, &s_playback_dev, &s_record_dev), TAG, "Initialize echo");
+    ESP_RETURN_ON_ERROR(managed_audio_init(AUDIO_VOICE_TDM, &s_playback_dev, NULL), TAG, "Initialize echo");
 #endif
 
     esp_codec_dev_sample_info_t playback_format = {
@@ -49,7 +49,7 @@ static esp_err_t audio_devices_init(void)
     ESP_RETURN_ON_ERROR(esp_codec_dev_set_out_mute(s_playback_dev, false), TAG, "unmute playback codec");
 
 #if CONFIG_EXAMPLE_MODE_ECHO
-    ESP_RETURN_ON_FALSE(s_record_dev, ESP_FAIL, TAG, "initialize ES7210 record codec");
+    ESP_RETURN_ON_ERROR(managed_audio_enable_capture(&s_record_dev), TAG, "initialize ES7210 record codec");
     esp_codec_dev_sample_info_t record_format = {
         .sample_rate = EXAMPLE_SAMPLE_RATE,
         .channel = 4,

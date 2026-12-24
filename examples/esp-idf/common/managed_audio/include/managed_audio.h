@@ -17,6 +17,8 @@ typedef enum {
 // Borrow devices for one application. Passing NULL for adc leaves the ADC closed.
 esp_err_t managed_audio_init(audio_bus_profile_t profile, esp_codec_dev_handle_t *dac,
                              esp_codec_dev_handle_t *adc);
+// Echo mode opens and unmutes the DAC before acquiring the microphone.
+esp_err_t managed_audio_enable_capture(esp_codec_dev_handle_t *adc);
 void managed_audio_release(void);
 
 #ifdef __cplusplus
