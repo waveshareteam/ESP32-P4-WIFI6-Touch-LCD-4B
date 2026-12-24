@@ -9,16 +9,17 @@
  * DIN=GPIO11.
  */
 #include <Arduino.h>
+#include <lcd4b_pins.h>
 #include <Wire.h>
 #include <driver/i2s.h>
 #include <math.h>
 #include "es7210.h"
 #include "audio_hal.h"
 
-#define PIN_I2S_MCLK 13
-#define PIN_I2S_BCLK 12
-#define PIN_I2S_LRCK 10
-#define PIN_I2S_DIN  11
+#define PIN_I2S_MCLK lcd4b::mclk
+#define PIN_I2S_BCLK lcd4b::bclk
+#define PIN_I2S_LRCK lcd4b::lrck
+#define PIN_I2S_DIN  lcd4b::din
 
 #define SAMPLE_RATE      16000
 #define FRAME_LENGTH_MS  30
@@ -54,7 +55,7 @@ esp_err_t es7210_codec_init(void) {
 void setup() {
   Serial.begin(115200);
   delay(200);
-  Wire.begin(7, 8, 100000);
+  Wire.begin(lcd4b::sda, lcd4b::scl, 100000);
 
   i2s_config_t i2s_config = {
     .mode = (i2s_mode_t)(I2S_MODE_MASTER | I2S_MODE_RX),

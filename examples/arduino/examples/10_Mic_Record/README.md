@@ -12,7 +12,7 @@ Captures audio from the ES7210 microphones and reports sample data over serial.
 
 ## How to Run
 
-1. Install Arduino-ESP32 3.3.11 and select ESP32P4 Dev Module.
+1. Install Arduino-ESP32 3.3.12, select ESP32P4 Dev Module and use the [bundled libraries](../../libraries/).
 2. Enable PSRAM, select 32 MB flash, and select Chip Variant v3.00 or newer.
 3. Upload `10_Mic_Record.ino` and open the serial monitor.
 

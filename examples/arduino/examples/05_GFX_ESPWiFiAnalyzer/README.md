@@ -12,7 +12,7 @@ Scans Wi-Fi networks through the ESP32-C6 coprocessor and displays the results.
 
 ## How to Run
 
-1. Install Arduino-ESP32 3.3.11 and select ESP32P4 Dev Module.
+1. Install Arduino-ESP32 3.3.12, select ESP32P4 Dev Module and use the [bundled libraries](../../libraries/).
 2. Enable PSRAM, select 32 MB flash, and select Chip Variant v3.00 or newer.
 3. Upload `05_GFX_ESPWiFiAnalyzer.ino`.
 

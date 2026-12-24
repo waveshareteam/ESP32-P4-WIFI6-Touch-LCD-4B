@@ -28,8 +28,8 @@
 #include "serial_log.h"
 
 #define CAMERA_SCCB_PORT 0
-#define CAMERA_SCCB_SCL  8
-#define CAMERA_SCCB_SDA  7
+#define CAMERA_SCCB_SCL  lcd4b::scl
+#define CAMERA_SCCB_SDA  lcd4b::sda
 
 ESPVideoClass video;
 ESPVideoCaptureDevClass capture_dev;

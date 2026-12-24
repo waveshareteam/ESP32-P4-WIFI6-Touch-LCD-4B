@@ -12,7 +12,7 @@
 
 ## 怎么运行
 
-1. 安装 Arduino-ESP32 3.3.11，选择 ESP32P4 Dev Module。
+1. 安装 Arduino-ESP32 3.3.12，选择 ESP32P4 Dev Module 并加载[随附库](../../libraries/)。
 2. 启用 PSRAM，选择 32 MB Flash 和 Chip Variant v3.00 or newer。
 3. 上传 `04_LVGLV9_Arduino.ino`。
 

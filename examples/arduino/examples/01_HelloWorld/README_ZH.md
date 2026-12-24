@@ -12,7 +12,7 @@
 
 ## 怎么运行
 
-1. 安装 Arduino-ESP32 3.3.11，选择 ESP32P4 Dev Module。
+1. 安装 Arduino-ESP32 3.3.12，选择 ESP32P4 Dev Module 并加载[随附库](../../libraries/)。
 2. 设置 PSRAM 为 Enabled、Flash Size 为 32 MB、Chip Variant 为 v3.00 or newer。
 3. 打开 `01_HelloWorld.ino` 并上传。
 
