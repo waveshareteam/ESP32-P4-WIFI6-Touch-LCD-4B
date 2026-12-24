@@ -17,11 +17,11 @@ on physical hardware.
 | --- | --- |
 | Product | ESP32-P4-WIFI6-Touch-LCD-4B |
 | ESP-IDF target | `esp32p4` |
-| Default example baseline | ESP32-P4 rev3.x / `postv3` setting (`SELECTS_REV_LESS_V3=n`, 3.00-3.99, 250 MHz PSRAM) |
-| Maintained firmware profiles | Separate `rev1_3` and `rev3_x` Brookesia silicon/configuration profiles |
+| Default example baseline | ESP-IDF targets ESP32-P4 rev3.x with 200 MHz PSRAM from the board pack. Arduino defaults to `postv3` |
+| Factory builds | Separate `rev1_x` and `rev3_x` profiles |
 | Flash | 32 MB |
 | PSRAM | 32 MB, Hex mode in the maintained Brookesia defaults |
-| Display | 4-inch, 720 x 720, two-lane MIPI DSI, ST7703 |
+| Display | 4-inch, 720 x 720, two-lane MIPI DSI, ST7703 or JD9365DA |
 | Touch | GT911 capacitive touch |
 | Playback codec | ES8311 |
 | Recording codec | ES7210 |
@@ -35,21 +35,17 @@ on physical hardware.
 | --- | --- | --- |
 | LCD | Resolution | 720 x 720 |
 | LCD | Interface | Two-lane MIPI DSI |
-| LCD | DSI lane rate in Registry BSP 3.0.1 | 480 Mbit/s per lane |
+| LCD | DSI lane rate | 480 Mbit/s per lane |
 | LCD | Reset | GPIO27 |
 | LCD backlight | PWM | GPIO26 |
 | LCD backlight | Enable | Not connected (0R NC; do not configure GPIO33) |
 | Touch / shared control bus | SDA | GPIO7 |
 | Touch / shared control bus | SCL | GPIO8 |
-| Touch | Reset | GPIO23 is present in the schematic; neither the Arduino helper nor the published BSP 3.0.1 drives it |
-| Touch | Interrupt | Test point only; not connected to an MCU GPIO and not used by the Arduino helper or published BSP 3.0.1 |
+| Touch | Reset | ESP-IDF uses GPIO23, active low. Arduino leaves touch reset undriven |
+| Touch | Interrupt | Both frameworks poll GT911 |
 
-The LCD reset and touch reset are separate signals on this product. The Arduino
-helper deliberately does not drive either GT911 INT or RST: it probes I2C
-address `0x5D` first, then `0x14`, initializes the responding address, and
-polls touch state. The published BSP 3.0.1 uses the same behavior. Do not copy a
-shared-reset assumption from another Waveshare board. Compilation does not
-validate address-selection timing or touch input on physical hardware.
+The ESP-IDF board definition uses I2C1. Arduino probes `0x5D` then `0x14`
+on I2C0 and retains the ST7703 startup sequence. Both frameworks reset the LCD on GPIO27.
 
 ### Audio
 
@@ -122,9 +118,8 @@ using automatic direction control; the application therefore uses UART TX/RX
 without a separate direction GPIO. Confirm the actual bottom-board revision
 before relying on receive operation.
 
-Project-specific relay, Ethernet, and RS485 composition belongs in
-`bsp_extra`; it should not be moved into a reusable display/touch BSP without a
-matching shared-board design.
+The 4B board definition omits the 86-panel relay, Ethernet and RS485 interfaces.
+[HardwareApps](../examples/factory/components/HardwareApps/) retains their original control logic.
 
 ### Historical V1.3 RS485 difference
 
@@ -142,30 +137,18 @@ Do not short RS485 A and B together for loopback testing. That collapses the
 differential bus. Do not connect another actively driving RS485 adapter until
 direction control and bus ownership are understood.
 
-## BSP baseline
+## Board selection and silicon profiles
 
-First-party projects require ESP-IDF `>=5.5.6`, ESP Board Manager `>=0.7.5`
-and the published `waveshare/waveshare_boards >=0.3.1` component. The product
-BSP compatibility layer borrows Board Manager's display, touch, audio and bus
-handles; drivers remain managed dependencies.
+The ESP-IDF examples and factory application use [waveshare_boards 0.3.9](https://github.com/waveshareteam/waveshare_boards/tree/v0.3.9/boards/esp32_p4_wifi6_touch_lcd_4b).
+Activate the appropriate ESP-IDF environment and run `idf.py bmgr -b esp32_p4_wifi6_touch_lcd_4b`
+in each project. Board Manager handles panel detection, GT911, ES8311, ES7210, camera and SPIFFS.
+[Arduino](../examples/arduino/) uses native drivers with a shared pin map.
 
-The shared board definition supplies the original JD9365DA/8904ANT and ST7703
-initialization and timing. Dependency details are declared in each component's
-`idf_component.yml`, including the codec and LVGL adapter versions.
+The [factory build](../examples/factory/) applies its silicon profile after the board defaults.
+`rev1_x` covers 1.00–1.99 at 200 MHz PSRAM. `rev3_x` covers 3.00–3.99 at 250 MHz PSRAM.
+Both use the same board name and panel detection. Select the [factory image](../firmware/) for your silicon revision.
 
 ## Validation status
-
-`rev1_3` and `rev3_x` name silicon/configuration profiles, not verified PCB
-electrical revisions. `rev1_3` covers silicon revision 1.00 through 1.99 with
-a 200 MHz PSRAM baseline; `rev3_x` covers silicon revision 3.00 through 3.99
-(maximum exclusive 4.00) with a 250 MHz PSRAM baseline. Do not cross-flash their binaries. The default
-ESP-IDF examples and Arduino sketches use `rev3_x`/post-v3 and are not doubled
-into a second matrix. Brookesia alone continues to build both profiles. Its
-factory profiles use the supported ESP-IDF versions declared in
-`product.json`; the factory build is pinned to v5.5.6. The available
-main-board schematics do not establish a PCB/electrical difference between
-these two profile names; a chip probe or compile likewise does not prove
-hardware compatibility.
 
 ### Supported by source material
 

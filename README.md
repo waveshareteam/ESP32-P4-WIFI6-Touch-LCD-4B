@@ -7,7 +7,7 @@
     <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/license-Apache--2.0-blue"></a>
   </p>
   <p><strong>English</strong> · <a href="README_ZH.md">简体中文</a></p>
-  <p><a href="https://www.waveshare.com/esp32-p4-wifi6-touch-lcd-4b.htm">🌐 Product</a> &middot; <a href="https://github.com/waveshareteam/ESP32-P4-WIFI6-Touch-LCD-4B/releases/latest">📦 Firmware</a> &middot; <a href="examples/esp-idf/">🧩 ESP-IDF</a> &middot; <a href="examples/arduino/examples/">🔧 Arduino</a> &middot; <a href="hardware/">📚 Documentation</a></p>
+  <p><a href="https://www.waveshare.com/esp32-p4-wifi6-touch-lcd-4b.htm">🛒 Product</a> &middot; <a href="https://github.com/waveshareteam/ESP32-P4-WIFI6-Touch-LCD-4B/releases/latest">📦 Firmware</a> &middot; <a href="examples/esp-idf/">🧩 ESP-IDF</a> &middot; <a href="examples/arduino/examples/">🔧 Arduino</a> &middot; <a href="https://docs.waveshare.com/ESP32-P4-WIFI6-Touch-LCD-4B">📖 Documentation</a></p>
   <img src="docs/images/esp32-p4-wifi6-touch-lcd-4b.jpg" alt="ESP32-P4-WIFI6-Touch-LCD-4B development board" width="500">
 </div>
 
@@ -43,7 +43,7 @@ This repository provides ESP-IDF and Arduino examples, factory firmware source, 
 | [wifi-station](examples/esp-idf/wifi-station/) | Station-mode Wi-Fi through ESP32-C6 |
 | [audio-codec](examples/esp-idf/audio-codec/) | ES8311 playback/audio path |
 | [lcd-color-test](examples/esp-idf/lcd-color-test/) | Display color test |
-| [display-panel](examples/esp-idf/display-panel/) | BSP-backed display/touch UI |
+| [display-panel](examples/esp-idf/display-panel/) | LVGL 9 display and touch via Board Manager |
 | [lvgl-v9](examples/esp-idf/lvgl-v9/) | LVGL 9 demonstration |
 | [usb-extended-screen](examples/esp-idf/usb-extended-screen/) | USB display/audio/touch composition |
 | [ethernet](examples/esp-idf/ethernet/) | IP101 Ethernet |
@@ -76,6 +76,7 @@ The open factory project is in [examples/factory](examples/factory/README.md).
 
 ## 📚 Resources
 
+- [Board selection and silicon profiles](docs/board.md)
 - [Schematics](hardware/schematic/README.md)
 - [Mechanical drawing](hardware/mechanical/ESP32-P4-WIFI6-Touch-LCD-4B-Dimensions.pdf)
 - [Official product page](https://www.waveshare.com/esp32-p4-wifi6-touch-lcd-4b.htm)

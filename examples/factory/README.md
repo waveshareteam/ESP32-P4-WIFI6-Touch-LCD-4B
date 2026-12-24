@@ -4,7 +4,7 @@
 
 ## What It Does
 
-Builds the ESP32-P4-WIFI6-Touch-LCD-4B factory application and selects the matching ST7703 or JD9365 display profile.
+The factory application runs Brookesia and Xiaozhi on LVGL 9.4.0. Board Manager selects the ST7703 or JD9365DA display profile.
 
 ## Hardware Required
 
@@ -39,4 +39,4 @@ version is `factory-rev1x` or `factory-rev3x` for the selected profile.
 
 ## Troubleshooting
 
-The repository also builds ESP-IDF examples with v5.5.6 and v6.1; use the [ESP-Hosted tools](https://github.com/espressif/esp-hosted/blob/master/docs/tools.md) for the bundled ESP32-C6 image.
+Keep the [shared components](../esp-idf/common/) in place and run the board selection command in this project. For the bundled ESP32-C6 image, see the [update instructions](tools/README.md).

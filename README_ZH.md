@@ -7,7 +7,7 @@
     <a href="LICENSE"><img alt="许可证" src="https://img.shields.io/badge/license-Apache--2.0-blue"></a>
   </p>
   <p><a href="README.md">English</a> · <strong>简体中文</strong></p>
-  <p><a href="https://www.waveshare.com/esp32-p4-wifi6-touch-lcd-4b.htm">🌐 产品</a> &middot; <a href="https://github.com/waveshareteam/ESP32-P4-WIFI6-Touch-LCD-4B/releases/latest">📦 固件</a> &middot; <a href="examples/esp-idf/">🧩 ESP-IDF</a> &middot; <a href="examples/arduino/examples/">🔧 Arduino</a> &middot; <a href="hardware/">📚 文档</a></p>
+  <p><a href="https://www.waveshare.com/esp32-p4-wifi6-touch-lcd-4b.htm">🛒 产品</a> &middot; <a href="https://github.com/waveshareteam/ESP32-P4-WIFI6-Touch-LCD-4B/releases/latest">📦 固件</a> &middot; <a href="examples/esp-idf/">🧩 ESP-IDF</a> &middot; <a href="examples/arduino/examples/">🔧 Arduino</a> &middot; <a href="https://docs.waveshare.net/ESP32-P4-WIFI6-Touch-LCD-4B/">📖 文档</a></p>
   <img src="docs/images/esp32-p4-wifi6-touch-lcd-4b.jpg" alt="ESP32-P4-WIFI6-Touch-LCD-4B 开发板" width="500">
 </div>
 
@@ -43,7 +43,7 @@
 | [wifi-station](examples/esp-idf/wifi-station/README_ZH.md) | 通过 ESP32-C6 的站点模式 Wi-Fi |
 | [audio-codec](examples/esp-idf/audio-codec/README_ZH.md) | ES8311 播放/音频路径 |
 | [lcd-color-test](examples/esp-idf/lcd-color-test/README_ZH.md) | 显示屏色彩测试 |
-| [display-panel](examples/esp-idf/display-panel/README_ZH.md) | 基于 BSP 的显示/触摸 UI |
+| [display-panel](examples/esp-idf/display-panel/README_ZH.md) | 通过 Board Manager 运行 LVGL 9 显示和触摸示例 |
 | [lvgl-v9](examples/esp-idf/lvgl-v9/README_ZH.md) | LVGL 9 演示 |
 | [usb-extended-screen](examples/esp-idf/usb-extended-screen/README_ZH.md) | USB 显示/音频/触摸组合 |
 | [ethernet](examples/esp-idf/ethernet/README_ZH.md) | IP101 以太网 |
@@ -76,6 +76,7 @@
 
 ## 📚 资料
 
+- [选板与芯片版本](docs/board_ZH.md)
 - [原理图](hardware/schematic/README_ZH.md)
 - [尺寸图](hardware/mechanical/ESP32-P4-WIFI6-Touch-LCD-4B-Dimensions.pdf)
 - [产品页面](https://www.waveshare.com/esp32-p4-wifi6-touch-lcd-4b.htm)

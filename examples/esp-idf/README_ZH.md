@@ -13,7 +13,7 @@
 | [wifi-station](wifi-station/README_ZH.md) | `05_wifistation` | 通过 ESP32-C6 的站点模式 Wi-Fi | SSID/密码和兼容的 C6 固件 |
 | [audio-codec](audio-codec/README_ZH.md) | `06_I2SCodec` | ES8311 播放/音频路径 | 主板音频硬件 |
 | [lcd-color-test](lcd-color-test/README_ZH.md) | `07_color_panel` | 显示屏色彩测试 | 主板显示屏 |
-| [display-panel](display-panel/README_ZH.md) | `08_lvgl_display_panel` | 基于 BSP 的显示/触摸 UI | 主板显示屏和触摸 |
+| [display-panel](display-panel/README_ZH.md) | `08_lvgl_display_panel` | 通过 Board Manager 运行 LVGL 9 显示和触摸示例 | 主板显示屏和触摸 |
 | [lvgl-v9](lvgl-v9/README_ZH.md) | `10_lvgl_demo_v9` | LVGL 9 演示 | 主板显示屏和触摸 |
 | [usb-extended-screen](usb-extended-screen/README_ZH.md) | `12_usb_extend_screen` | USB 显示/音频/触摸组合 | USB 主机和设备配置 |
 | [ethernet](ethernet/README_ZH.md) | `13_ethernetbasic` | IP101 以太网 | 匹配的 ESP32-P4-86-Panel-ETH-2RO 组件 |
@@ -40,8 +40,12 @@ idf.py -C examples/esp-idf/hello_world build
 
 ## 开发板支持
 
-显示、触摸和音频通过 Board Manager 或产品 BSP 兼容层使用共享的 `waveshare/waveshare_boards` 板定义，
-由板定义选择匹配的屏幕初始化和时序。
+所有工程均使用 `esp32_p4_wifi6_touch_lcd_4b`。Board Manager 按需初始化设备，
+识别 JD9365DA 或 ST7703，并应用对应时序。请保留 [common](common/README_ZH.md)
+目录，显示、音频和出厂工程都要从这里加载组件。
+
+`display-panel` 和 `lvgl-v9` 使用 LVGL 9.3.0。USB 扩展屏直接将 JPEG 解码到 DSI 帧缓冲区。
+I2C 命令行工具需要动态切换总线，SD 卡示例需要独立控制供电、格式化和上拉，因此这两个示例继续使用原生驱动。
 
 ## 硬件限制
 
