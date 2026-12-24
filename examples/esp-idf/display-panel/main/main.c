@@ -7,8 +7,7 @@
 #include "esp_check.h"
 #include "esp_memory_utils.h"
 #include "lvgl.h"
-#include "bsp/esp-bsp.h"
-#include "bsp/display.h"
+#include "managed_display.h"
 
 // Define colors manually
 #define LV_COLOR_RED lv_color_make(0xFF, 0x00, 0x00)
@@ -36,7 +35,7 @@ void touch_event_handler(lv_event_t *e)
     lv_indev_get_point(indev, &touch_point); // Get the touch point
 
     // Ensure touch points are within screen boundaries
-    if (touch_point.x >= 0 && touch_point.x < BSP_LCD_H_RES && touch_point.y >= 0 && touch_point.y < BSP_LCD_V_RES)
+    if (touch_point.x >= 0 && touch_point.x < LCD4B_WIDTH && touch_point.y >= 0 && touch_point.y < LCD4B_HEIGHT)
     {
         // Create a small black square (pixel-like) at the touch point
         lv_obj_t *pixel = lv_obj_create(lv_scr_act());
@@ -62,16 +61,18 @@ void touch_area_event_handler(lv_event_t *e)
 
 static void show_color(lv_color_t color)
 {
-    ESP_ERROR_CHECK(bsp_display_lock(-1) ? ESP_OK : ESP_ERR_TIMEOUT);
+    ESP_ERROR_CHECK(esp_lv_adapter_lock(-1));
     fill_screen_with_color(color);
-    bsp_display_unlock();
+    esp_lv_adapter_unlock();
     vTaskDelay(pdMS_TO_TICKS(1000));
 }
 
 void app_main(void)
 {
-    ESP_ERROR_CHECK(bsp_display_start() != NULL ? ESP_OK : ESP_FAIL);
-    ESP_ERROR_CHECK(bsp_display_backlight_on());
+    const esp_lv_adapter_config_t adapter = ESP_LV_ADAPTER_DEFAULT_CONFIG();
+    lv_display_t *display = NULL;
+    ESP_ERROR_CHECK(managed_display_start(&adapter, ESP_LV_ADAPTER_TEAR_AVOID_MODE_TRIPLE_PARTIAL, &display));
+    ESP_ERROR_CHECK(managed_display_brightness(100));
 
     // Fill screen with red, green, and blue in sequence
     show_color(LV_COLOR_RED);
@@ -79,12 +80,12 @@ void app_main(void)
     show_color(LV_COLOR_BLUE);
 
     // Fill the screen with white after blue
-    ESP_ERROR_CHECK(bsp_display_lock(-1) ? ESP_OK : ESP_ERR_TIMEOUT);
+    ESP_ERROR_CHECK(esp_lv_adapter_lock(-1));
     fill_screen_with_color(LV_COLOR_WHITE);
 
     // Create an enlarged touch area to capture all touch events
     lv_obj_t *touch_area = lv_obj_create(lv_scr_act());
-    lv_obj_set_size(touch_area, BSP_LCD_H_RES, BSP_LCD_V_RES);
+    lv_obj_set_size(touch_area, LCD4B_WIDTH, LCD4B_HEIGHT);
     lv_obj_align(touch_area, LV_ALIGN_CENTER, 0, 0); // Center it on the screen
 
     // Make the touch area invisible but still capture touch events
@@ -97,5 +98,5 @@ void app_main(void)
     lv_obj_clear_flag(lv_scr_act(), LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_clear_flag(lv_scr_act(), LV_OBJ_FLAG_SCROLL_CHAIN_HOR);
     lv_obj_clear_flag(lv_scr_act(), LV_OBJ_FLAG_SCROLL_CHAIN_VER);
-    bsp_display_unlock();
+    esp_lv_adapter_unlock();
 }

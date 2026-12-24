@@ -13,7 +13,9 @@
 #include "esp_timer.h"
 #include "driver/jpeg_decode.h"
 #include "app_lcd.h"
-#include "bsp/display.h"
+#include "esp_board_manager.h"
+#include "dev_display_lcd.h"
+#include "periph_ledc.h"
 #include "sdkconfig.h"
 
 static const char *TAG = "app_lcd";
@@ -75,12 +77,18 @@ esp_err_t app_lcd_init(void)
 
     ESP_RETURN_ON_ERROR(jpeg_new_decoder_engine(&decode_eng_cfg, &jpgd_handle), TAG, "create JPEG decoder failed");
 
-    esp_lcd_panel_io_handle_t mipi_dbi_io = NULL;
-
-    ESP_LOGI(TAG, "Initialize MIPI DSI bus p4");
-
-    ESP_RETURN_ON_ERROR(bsp_display_new(NULL, &display_handle, &mipi_dbi_io), TAG, "initialize display failed");
-    ESP_RETURN_ON_ERROR(bsp_display_backlight_on(), TAG, "enable display backlight failed");
+    dev_display_lcd_handles_t *lcd;
+    periph_ledc_handle_t *light;
+    periph_ledc_config_t *pwm;
+    ESP_RETURN_ON_ERROR(esp_board_manager_init_device_by_name("lcd_brightness"), TAG, "Initialize backlight");
+    ESP_RETURN_ON_ERROR(esp_board_manager_get_device_handle("lcd_brightness", (void **)&light), TAG, "Get LEDC");
+    ESP_RETURN_ON_ERROR(esp_board_manager_get_periph_config("ledc_backlight", (void **)&pwm), TAG, "Get PWM");
+    ESP_RETURN_ON_ERROR(esp_board_manager_init_device_by_name("display_lcd"), TAG, "Initialize panel");
+    ESP_RETURN_ON_ERROR(esp_board_manager_get_device_handle("display_lcd", (void **)&lcd), TAG, "Get DSI panel");
+    display_handle = lcd->panel_handle;
+    ESP_RETURN_ON_ERROR(ledc_set_duty(light->speed_mode, light->channel, (1U << pwm->duty_resolution) - 1),
+                        TAG, "Set brightness");
+    ESP_RETURN_ON_ERROR(ledc_update_duty(light->speed_mode, light->channel), TAG, "Enable backlight");
 
 #if EXAMPLE_LCD_BUF_NUM == 1
     ESP_RETURN_ON_ERROR(esp_lcd_dpi_panel_get_frame_buffer(display_handle, 1, &lcd_buffer[0]), TAG, "get LCD frame buffer failed");

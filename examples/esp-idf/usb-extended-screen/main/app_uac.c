@@ -12,42 +12,48 @@
 #include "esp_log.h"
 #include "usb_device_uac.h"
 #include "usb_descriptors.h"
-#include "bsp_board_extra.h"
+#include "managed_audio.h"
 
 
 static const char *TAG = "app_uac";
+static esp_codec_dev_handle_t speaker, microphone;
+
+static esp_err_t set_codec_format(int rate, int bits, int channels)
+{
+    esp_codec_dev_sample_info_t format = {
+        .sample_rate = rate,
+        .bits_per_sample = bits,
+        .channel = channels,
+    };
+    ESP_RETURN_ON_ERROR(esp_codec_dev_close(speaker), TAG, "Close speaker");
+    ESP_RETURN_ON_ERROR(esp_codec_dev_close(microphone), TAG, "Close microphone");
+    ESP_RETURN_ON_ERROR(esp_codec_dev_open(speaker, &format), TAG, "Open speaker");
+    ESP_RETURN_ON_ERROR(esp_codec_dev_open(microphone, &format), TAG, "Open microphone");
+    return esp_codec_dev_set_in_gain(microphone, 24.0f);
+}
 
 static esp_err_t uac_device_output_cb(uint8_t *buf, size_t len, void *arg)
 {
     (void)arg;
-    size_t bytes_written = 0;
-    esp_err_t result = bsp_extra_i2s_write(buf, len, &bytes_written, 0);
-    if (result != ESP_OK) {
-        ESP_LOGE(TAG, "I2S write failed: %s", esp_err_to_name(result));
-        return result;
-    }
-    if (bytes_written != len) {
-        ESP_LOGE(TAG, "short I2S write: %u of %u bytes", (unsigned)bytes_written, (unsigned)len);
-        return ESP_FAIL;
-    }
-    return ESP_OK;
+    ESP_RETURN_ON_FALSE(buf && len && speaker, ESP_ERR_INVALID_ARG, TAG, "Invalid playback buffer");
+    return esp_codec_dev_write(speaker, buf, len);
 }
 
 static esp_err_t uac_device_input_cb(uint8_t *buf, size_t len, size_t *bytes_read, void *arg)
 {
     (void)arg;
-    esp_err_t result = bsp_extra_i2s_read(buf, len, bytes_read, 0);
-    if (result != ESP_OK) {
-        ESP_LOGE(TAG, "I2S read failed: %s", esp_err_to_name(result));
-    }
-    return result;
+    ESP_RETURN_ON_FALSE(buf && len && microphone && bytes_read, ESP_ERR_INVALID_ARG, TAG, "Invalid capture buffer");
+    *bytes_read = 0;
+    ESP_RETURN_ON_ERROR(esp_codec_dev_read(microphone, buf, len), TAG, "I2S read failed");
+    *bytes_read = len;
+    return ESP_OK;
 }
 
 static void uac_device_set_mute_cb(uint32_t mute, void *arg)
 {
     (void)arg;
     ESP_LOGD(TAG, "uac_device_set_mute_cb: %"PRIu32"", mute);
-    if (bsp_extra_codec_mute_set(mute != 0) != ESP_OK) {
+    if (esp_codec_dev_set_out_mute(speaker, mute != 0) != ESP_OK) {
         ESP_LOGE(TAG, "codec mute update failed");
     }
 }
@@ -56,15 +62,17 @@ static void uac_device_set_volume_cb(uint32_t volume, void *arg)
 {
     (void)arg;
     ESP_LOGD(TAG, "uac_device_set_volume_cb: %"PRIu32"", volume);
-    if (bsp_extra_codec_volume_set((int)volume, NULL) != ESP_OK) {
+    if (esp_codec_dev_set_out_vol(speaker, (int)volume) != ESP_OK) {
         ESP_LOGE(TAG, "codec volume update failed");
     }
 }
 
 esp_err_t app_uac_init(void)
 {
-    ESP_RETURN_ON_ERROR(bsp_extra_codec_init(), TAG, "codec init failed");
-    ESP_RETURN_ON_ERROR(bsp_extra_codec_set_fs(CONFIG_UAC_SAMPLE_RATE,
+    ESP_RETURN_ON_ERROR(managed_audio_init(AUDIO_USB_DUPLEX, &speaker, &microphone), TAG, "codec init failed");
+    // Keep the original 16 kHz startup format before applying the USB stream format.
+    ESP_RETURN_ON_ERROR(set_codec_format(16000, 16, 2), TAG, "Initial codec format");
+    ESP_RETURN_ON_ERROR(set_codec_format(CONFIG_UAC_SAMPLE_RATE,
                                                CONFIG_UAC_BYTES_PER_SAMPLE * 8,
                                                CONFIG_UAC_SPEAKER_CHANNEL_NUM),
                         TAG, "codec sample format config failed");
