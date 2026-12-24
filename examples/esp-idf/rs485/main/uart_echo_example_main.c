@@ -20,7 +20,7 @@ static const char *TAG = "UART TEST";
 
 #define BUF_SIZE (1024)
 
-static esp_err_t bsp_enable_ldo_vo4(void)
+static esp_err_t enable_rs485_supply(void)
 {
     static esp_ldo_channel_handle_t vo4_chan = NULL;
     esp_ldo_channel_config_t ldo_cfg = {
@@ -82,7 +82,7 @@ static void echo_task(void *arg)
 void app_main(void)
 {
 
-    ESP_ERROR_CHECK(bsp_enable_ldo_vo4());
+    ESP_ERROR_CHECK(enable_rs485_supply());
     BaseType_t created = xTaskCreate(echo_task, "uart_echo_task", ECHO_TASK_STACK_SIZE, NULL, 10, NULL);
     ESP_ERROR_CHECK(created == pdPASS ? ESP_OK : ESP_FAIL);
 }

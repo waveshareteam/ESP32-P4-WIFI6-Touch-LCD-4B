@@ -12,6 +12,13 @@
   "factory_firmware": { "esp_idf": "v5.5.6" },
   "board_manager": { "board": "esp32_p4_wifi6_touch_lcd_4b" },
   "overrides": {
+    "ci_routing": {
+      "global_build_patterns": [
+        "examples/esp-idf/common/managed_audio/**",
+        "examples/esp-idf/common/managed_display/**"
+      ],
+      "esp_idf_shared_patterns": ["examples/esp-idf/common/sdkconfig.defaults"]
+    },
     "markdown_audit": {
       "classification_rules": [
         {
