@@ -2,8 +2,8 @@
 
 #include "systems/phone/esp_brookesia_phone_app.hpp"
 #include "esp_dsp.h"
-#include "bsp/esp-bsp.h"
-#include "bsp_board_extra.h"
+#include "managed_display.h"
+#include "factory_audio.h"
 
 namespace esp_brookesia::apps
 {
@@ -35,16 +35,16 @@ namespace esp_brookesia::apps
         // extracted in software so slot filtering cannot change the DMA layout.
         static constexpr uint16_t N_SAMPLES = 1024;
         static constexpr uint16_t TDM_SLOT_COUNT = 4;
-        static constexpr uint16_t CAPTURE_TDM_SLOT_MASK = BSP_EXTRA_ES7210_TDM_ALL_SLOTS_MASK;
+        static constexpr uint16_t CAPTURE_TDM_SLOT_MASK = FACTORY_ES7210_TDM_ALL_SLOTS_MASK;
         static constexpr uint16_t CAPTURE_CHANNELS = TDM_SLOT_COUNT;
         static constexpr uint16_t MIC_COUNT = 2;
         static constexpr uint16_t PHYSICAL_MIC1_TDM_SLOT_INDEX = 0;
         static constexpr uint16_t PHYSICAL_MIC2_TDM_SLOT_INDEX = 2;
         static constexpr uint16_t MIC_GAIN_MASK =
-            BSP_EXTRA_ES7210_PHYSICAL_FRONT_MIC_MASK;
+            FACTORY_ES7210_PHYSICAL_FRONT_MIC_MASK;
         static constexpr uint16_t STRIPE_COUNT = 48;
-        static constexpr uint16_t CANVAS_WIDTH = BSP_LCD_H_RES;
-        static constexpr uint16_t CANVAS_HEIGHT = (BSP_LCD_V_RES >= 720) ? 360 : (BSP_LCD_V_RES / 2);
+        static constexpr uint16_t CANVAS_WIDTH = LCD4B_WIDTH;
+        static constexpr uint16_t CANVAS_HEIGHT = (LCD4B_HEIGHT >= 720) ? 360 : (LCD4B_HEIGHT / 2);
 
         enum class Page : uint8_t {
             MIC_TEST = 0,

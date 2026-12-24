@@ -31,38 +31,22 @@ extern "C" {
  * Board-observed ES7210 TDM order is MIC1, MIC3 (echo reference), MIC2, MIC4.
  * TDM slot masks and physical MIC masks are different namespaces.
  */
-#define BSP_EXTRA_ES7210_TDM_SLOT_MIC1_MASK            (1U << 0)
-#define BSP_EXTRA_ES7210_TDM_SLOT_MIC3_ECHO_MASK       (1U << 1)
-#define BSP_EXTRA_ES7210_TDM_SLOT_MIC2_MASK            (1U << 2)
-#define BSP_EXTRA_ES7210_TDM_SLOT_MIC4_MASK            (1U << 3)
-#define BSP_EXTRA_ES7210_TDM_ALL_SLOTS_MASK            \
-    (BSP_EXTRA_ES7210_TDM_SLOT_MIC1_MASK |             \
-     BSP_EXTRA_ES7210_TDM_SLOT_MIC3_ECHO_MASK |        \
-     BSP_EXTRA_ES7210_TDM_SLOT_MIC2_MASK |             \
-     BSP_EXTRA_ES7210_TDM_SLOT_MIC4_MASK)
-#define BSP_EXTRA_ES7210_PHYSICAL_MIC1_MASK            (1U << 0)
-#define BSP_EXTRA_ES7210_PHYSICAL_MIC2_MASK            (1U << 1)
-#define BSP_EXTRA_ES7210_PHYSICAL_MIC3_MASK            (1U << 2)
-#define BSP_EXTRA_ES7210_PHYSICAL_FRONT_MIC_MASK       \
-    (BSP_EXTRA_ES7210_PHYSICAL_MIC1_MASK | BSP_EXTRA_ES7210_PHYSICAL_MIC2_MASK)
-#define BSP_EXTRA_ES7210_PHYSICAL_CONNECTED_MIC_MASK   \
-    (BSP_EXTRA_ES7210_PHYSICAL_FRONT_MIC_MASK | BSP_EXTRA_ES7210_PHYSICAL_MIC3_MASK)
-
-#define BSP_LCD_BACKLIGHT_BRIGHTNESS_MAX    (95)
-#define BSP_LCD_BACKLIGHT_BRIGHTNESS_MIN    (0)
-#define LCD_LEDC_CH                         (CONFIG_BSP_DISPLAY_BRIGHTNESS_LEDC_CH)
-
-/**************************************************************************************************
- * BSP Extra interface
- * Mainly provided some I2S Codec interfaces.
- **************************************************************************************************/
-/**
- * @brief Get display brightness.
- *
- * @return
- *   - brightness in percent
- */
-int bsp_display_brightness_get(void);
+#define FACTORY_ES7210_TDM_SLOT_MIC1_MASK            (1U << 0)
+#define FACTORY_ES7210_TDM_SLOT_MIC3_ECHO_MASK       (1U << 1)
+#define FACTORY_ES7210_TDM_SLOT_MIC2_MASK            (1U << 2)
+#define FACTORY_ES7210_TDM_SLOT_MIC4_MASK            (1U << 3)
+#define FACTORY_ES7210_TDM_ALL_SLOTS_MASK            \
+    (FACTORY_ES7210_TDM_SLOT_MIC1_MASK |             \
+     FACTORY_ES7210_TDM_SLOT_MIC3_ECHO_MASK |        \
+     FACTORY_ES7210_TDM_SLOT_MIC2_MASK |             \
+     FACTORY_ES7210_TDM_SLOT_MIC4_MASK)
+#define FACTORY_ES7210_PHYSICAL_MIC1_MASK            (1U << 0)
+#define FACTORY_ES7210_PHYSICAL_MIC2_MASK            (1U << 1)
+#define FACTORY_ES7210_PHYSICAL_MIC3_MASK            (1U << 2)
+#define FACTORY_ES7210_PHYSICAL_FRONT_MIC_MASK       \
+    (FACTORY_ES7210_PHYSICAL_MIC1_MASK | FACTORY_ES7210_PHYSICAL_MIC2_MASK)
+#define FACTORY_ES7210_PHYSICAL_CONNECTED_MIC_MASK   \
+    (FACTORY_ES7210_PHYSICAL_FRONT_MIC_MASK | FACTORY_ES7210_PHYSICAL_MIC3_MASK)
 
 /**
  * @brief Player set mute.
@@ -73,7 +57,7 @@ int bsp_display_brightness_get(void);
  *    - ESP_OK: Success
  *    - Others: Fail
  */
-esp_err_t bsp_extra_codec_mute_set(bool enable);
+esp_err_t factory_codec_mute_set(bool enable);
 
 /**
  * @brief Player set volume.
@@ -85,7 +69,7 @@ esp_err_t bsp_extra_codec_mute_set(bool enable);
  *    - ESP_OK: Success
  *    - Others: Fail
  */
-esp_err_t bsp_extra_codec_volume_set(int volume, int *volume_set);
+esp_err_t factory_codec_volume_set(int volume, int *volume_set);
 
 /**
  * @brief Player get volume.
@@ -93,7 +77,7 @@ esp_err_t bsp_extra_codec_volume_set(int volume, int *volume_set);
  * @return
  *   - volume: volume get
  */
-int bsp_extra_codec_volume_get(void);
+int factory_codec_volume_get(void);
 
 /**
  * @brief Stop I2S function.
@@ -102,7 +86,7 @@ int bsp_extra_codec_volume_get(void);
  *    - ESP_OK: Success
  *    - Others: Fail
  */
-esp_err_t bsp_extra_codec_dev_stop(void);
+esp_err_t factory_codec_dev_stop(void);
 
 /**
  * @brief Resume I2S function.
@@ -111,7 +95,7 @@ esp_err_t bsp_extra_codec_dev_stop(void);
  *    - ESP_OK: Success
  *    - Others: Fail
  */
-esp_err_t bsp_extra_codec_dev_resume(void);
+esp_err_t factory_codec_dev_resume(void);
 
 /**
  * @brief Configure and open the output codec only.
@@ -128,7 +112,7 @@ esp_err_t bsp_extra_codec_dev_resume(void);
  *    - ESP_OK: Success
  *    - Others: Fail
  */
-esp_err_t bsp_extra_codec_set_fs(uint32_t rate, uint32_t bits_cfg, i2s_slot_mode_t ch);
+esp_err_t factory_codec_set_fs(uint32_t rate, uint32_t bits_cfg, i2s_slot_mode_t ch);
 
 /**
  * @brief Configure full-duplex voice audio with STD output and TDM input.
@@ -149,7 +133,7 @@ esp_err_t bsp_extra_codec_set_fs(uint32_t rate, uint32_t bits_cfg, i2s_slot_mode
  *    - ESP_ERR_INVALID_ARG: Invalid channel selection
  *    - Others: Fail
  */
-esp_err_t bsp_extra_codec_set_voice_fs(uint32_t rate, uint32_t bits_cfg,
+esp_err_t factory_codec_set_voice_fs(uint32_t rate, uint32_t bits_cfg,
                                        uint8_t record_channels,
                                        uint16_t record_tdm_slot_mask,
                                        uint16_t record_mic_gain_mask);
@@ -166,7 +150,7 @@ esp_err_t bsp_extra_codec_set_voice_fs(uint32_t rate, uint32_t bits_cfg,
  *    - ESP_OK: Success
  *    - Others: Fail
  */
-esp_err_t bsp_extra_i2s_read(void *audio_buffer, size_t len, size_t *bytes_read, uint32_t timeout_ms);
+esp_err_t factory_i2s_read(void *audio_buffer, size_t len, size_t *bytes_read, uint32_t timeout_ms);
 
 /**
  * @brief Write data to player.
@@ -180,7 +164,7 @@ esp_err_t bsp_extra_i2s_read(void *audio_buffer, size_t len, size_t *bytes_read,
  *    - ESP_OK: Success
  *    - Others: Fail
  */
-esp_err_t bsp_extra_i2s_write(void *audio_buffer, size_t len, size_t *bytes_written, uint32_t timeout_ms);
+esp_err_t factory_i2s_write(void *audio_buffer, size_t len, size_t *bytes_written, uint32_t timeout_ms);
 
 
 /**
@@ -190,7 +174,7 @@ esp_err_t bsp_extra_i2s_write(void *audio_buffer, size_t len, size_t *bytes_writ
  *      - ESP_OK: Success
  *      - Others: Fail
  */
-esp_err_t bsp_extra_codec_init(void);
+esp_err_t factory_codec_init(void);
 
 /**
  * @brief Initialize audio player task.
@@ -201,7 +185,7 @@ esp_err_t bsp_extra_codec_init(void);
  *      - ESP_OK: Success
  *      - Others: Fail
  */
-esp_err_t bsp_extra_player_init(void);
+esp_err_t factory_player_init(void);
 
 /**
  * @brief Delete audio player task.
@@ -210,7 +194,7 @@ esp_err_t bsp_extra_player_init(void);
  *      - ESP_OK: Success
  *      - Others: Fail
  */
-esp_err_t bsp_extra_player_del(void);
+esp_err_t factory_player_del(void);
 
 /**
  * @brief Initialize a file iterator instance
@@ -221,7 +205,7 @@ esp_err_t bsp_extra_player_del(void);
  *     - ESP_OK: Successfully initialized the file iterator instance.
  *     - ESP_FAIL: Failed to initialize the file iterator instance due to invalid parameters or memory allocation failure.
  */
-esp_err_t bsp_extra_file_instance_init(const char *path, file_iterator_instance_t **ret_instance);
+esp_err_t factory_file_instance_init(const char *path, file_iterator_instance_t **ret_instance);
 
 /**
  * @brief Play the audio file at the specified index in the file iterator
@@ -232,7 +216,7 @@ esp_err_t bsp_extra_file_instance_init(const char *path, file_iterator_instance_
  *     - ESP_OK: Successfully started playing the audio file.
  *     - ESP_FAIL: Failed to play the audio file due to invalid parameters or file access issues.
  */
-esp_err_t bsp_extra_player_play_index(file_iterator_instance_t *instance, int index);
+esp_err_t factory_player_play_index(file_iterator_instance_t *instance, int index);
 
 /**
  * @brief Play the audio file specified by the file path
@@ -242,7 +226,7 @@ esp_err_t bsp_extra_player_play_index(file_iterator_instance_t *instance, int in
  *     - ESP_OK: Successfully started playing the audio file.
  *     - ESP_FAIL: Failed to play the audio file due to file access issues.
  */
-esp_err_t bsp_extra_player_play_file(const char *file_path);
+esp_err_t factory_player_play_file(const char *file_path);
 
 /**
  * @brief Register a callback function for the audio player
@@ -250,7 +234,7 @@ esp_err_t bsp_extra_player_play_file(const char *file_path);
  * @param cb The callback function to be registered.
  * @param user_data User data to be passed to the callback function.
  */
-void bsp_extra_player_register_callback(audio_player_cb_t cb, void *user_data);
+void factory_player_register_callback(audio_player_cb_t cb, void *user_data);
 
 /**
  * @brief Check if the specified audio file is currently playing
@@ -260,7 +244,7 @@ void bsp_extra_player_register_callback(audio_player_cb_t cb, void *user_data);
  *     - true: The specified audio file is currently playing.
  *     - false: The specified audio file is not currently playing.
  */
-bool bsp_extra_player_is_playing_by_path(const char *file_path);
+bool factory_player_is_playing_by_path(const char *file_path);
 
 /**
  * @brief Check if the audio file at the specified index is currently playing
@@ -271,7 +255,7 @@ bool bsp_extra_player_is_playing_by_path(const char *file_path);
  *     - true: The audio file at the specified index is currently playing.
  *     - false: The audio file at the specified index is not currently playing.
  */
-bool bsp_extra_player_is_playing_by_index(file_iterator_instance_t *instance, int index);
+bool factory_player_is_playing_by_index(file_iterator_instance_t *instance, int index);
 
 #ifdef __cplusplus
 }

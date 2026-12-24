@@ -9,7 +9,8 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 
-#include "bsp/esp-bsp.h"
+#include "esp_board_manager.h"
+#include "managed_display.h"
 #include "esp_brookesia.hpp"
 #include "custom/stylesheet.hpp"
 #include "boost/thread.hpp"
@@ -24,7 +25,7 @@
 #include "nvs_flash.h"
 #include "esp_wifi.h"
 
-#include "bsp_board_extra.h"
+#include "factory_audio.h"
 #include "factory_diagnostics.hpp"
 
 #include "Drawpanel.hpp"
@@ -397,14 +398,14 @@ private:
             return;
         }
 
-        if (!bsp_display_lock(-1)) {
+        if (esp_lv_adapter_lock(-1) != ESP_OK) {
             ESP_LOGE(ESP_UTILS_LOG_TAG, "Lock display while cleaning up phone failed");
             return;
         }
         loading_.attachToTopLayer(display_);
         delete phone_;
         phone_ = nullptr;
-        bsp_display_unlock();
+        esp_lv_adapter_unlock();
     }
 
     Phone *phone_;
@@ -420,35 +421,32 @@ extern "C" void app_main(void)
 
     ESP_UTILS_LOGI("Display ESP-Brookesia phone demo");
 
-    bsp_display_cfg_t cfg = {
-        .lv_adapter_cfg = ESP_LV_ADAPTER_DEFAULT_CONFIG(),
-        .rotation = ESP_LV_ADAPTER_ROTATE_0,
-        .tear_avoid_mode = ESP_LV_ADAPTER_TEAR_AVOID_MODE_DOUBLE_DIRECT,
-        .touch_flags = {
-            .swap_xy = 0,
-            .mirror_x = 0,
-            .mirror_y = 0}};
+    esp_lv_adapter_config_t cfg = ESP_LV_ADAPTER_DEFAULT_CONFIG();
 
     // Keep LVGL on core 1 with a larger PSRAM-backed stack; high-resolution UI and
     // app switching can otherwise starve the GUI task or overflow the default stack.
-    cfg.lv_adapter_cfg.task_stack_size = 16 * 1024;
-    cfg.lv_adapter_cfg.task_priority = 10;
-    cfg.lv_adapter_cfg.task_core_id = 1;
-    cfg.lv_adapter_cfg.stack_in_psram = true;
+    cfg.task_stack_size = 16 * 1024;
+    cfg.task_priority = 10;
+    cfg.task_core_id = 1;
+    cfg.stack_in_psram = true;
 
     /* Configure display */
-    lv_display_t *disp = bsp_display_start_with_config(&cfg);
+    lv_display_t *disp = nullptr;
+    if (managed_display_start(&cfg, ESP_LV_ADAPTER_TEAR_AVOID_MODE_DOUBLE_DIRECT, &disp) != ESP_OK) {
+        ESP_LOGE(ESP_UTILS_LOG_TAG, "Start managed display failed");
+        return;
+    }
     ESP_UTILS_CHECK_NULL_EXIT(disp, "Start display failed");
-    bsp_display_backlight_off();
+    managed_display_brightness(0);
 
     /* Configure GUI lock */
     LvLock::registerCallbacks([](int timeout_ms) {
-        bool locked = bsp_display_lock(timeout_ms);
+        bool locked = esp_lv_adapter_lock(timeout_ms) == ESP_OK;
         ESP_UTILS_CHECK_FALSE_RETURN(locked, false, "Lock failed (timeout_ms: %d)", timeout_ms);
 
         return true;
     }, []() {
-        bsp_display_unlock();
+        esp_lv_adapter_unlock();
         return true;
     });
 
@@ -463,7 +461,7 @@ extern "C" void app_main(void)
     ESP_LOGI(ESP_UTILS_LOG_TAG, "Startup stage ready: Preparing display... (8%%)");
     // Let the LVGL worker render the first frame before enabling the backlight.
     vTaskDelay(pdMS_TO_TICKS(50));
-    bsp_display_backlight_on();
+    managed_display_brightness(100);
 
     BootLoadingFailureGuard boot_failure_guard(boot_loading, disp);
 
@@ -486,7 +484,7 @@ extern "C" void app_main(void)
     ESP_LOGI(ESP_UTILS_LOG_TAG, "NVS initialization complete");
 
     refresh_boot_loading(boot_loading, "Mounting storage...", 20);
-    err = bsp_spiffs_mount();
+    err = esp_board_manager_init_device_by_name("fs_spiffs");
     if (err != ESP_OK) {
         ESP_LOGE(ESP_UTILS_LOG_TAG, "SPIFFS mount failed: %s", esp_err_to_name(err));
         return;
@@ -494,14 +492,14 @@ extern "C" void app_main(void)
     ESP_LOGI(ESP_UTILS_LOG_TAG, "SPIFFS mount successfully");
 
     refresh_boot_loading(boot_loading, "Starting audio...", 35);
-    err = bsp_extra_codec_init();
+    err = factory_codec_init();
     if (err != ESP_OK) {
         ESP_LOGE(ESP_UTILS_LOG_TAG, "Codec initialization failed: %s", esp_err_to_name(err));
         return;
     }
 
     refresh_boot_loading(boot_loading, "Configuring audio...", 45);
-    err = bsp_extra_codec_volume_set(CODEC_DEFAULT_VOLUME, NULL);
+    err = factory_codec_volume_set(CODEC_DEFAULT_VOLUME, NULL);
     if (err != ESP_OK) {
         ESP_LOGE(ESP_UTILS_LOG_TAG, "Codec volume setup failed: %s", esp_err_to_name(err));
         return;

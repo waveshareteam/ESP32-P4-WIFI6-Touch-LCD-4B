@@ -3,6 +3,12 @@ dependencies:
   waveshare/waveshare_boards:
     version: "0.3.9"
 
+  managed_audio:
+    path: ../../esp-idf/common/managed_audio
+  managed_display:
+    path: ../../esp-idf/common/managed_display
+  espressif/esp_lvgl_adapter: "0.6.2"
+
   espressif/esp_wifi_remote:
     version: "1.6.5"
 

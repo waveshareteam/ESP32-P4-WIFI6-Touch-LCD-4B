@@ -19,25 +19,25 @@
 #include "esp_eth_phy_ip101.h"
 #endif
 
-#include "bsp_board_peripherals.h"
+#include "panel_io.h"
 
-#define BSP_EXTRA_ETH_PHY_ADDRESS         (1)
-#define BSP_EXTRA_ETH_PHY_RESET_GPIO      (51)
-#define BSP_EXTRA_ETH_MDC_GPIO            (31)
-#define BSP_EXTRA_ETH_MDIO_GPIO           (52)
-#define BSP_EXTRA_ETH_RMII_CLOCK_GPIO     (50)
-#define BSP_EXTRA_ETH_TX_EN_GPIO          (49)
-#define BSP_EXTRA_ETH_TXD0_GPIO           (34)
-#define BSP_EXTRA_ETH_TXD1_GPIO           (35)
-#define BSP_EXTRA_ETH_CRS_DV_GPIO         (28)
-#define BSP_EXTRA_ETH_RXD0_GPIO           (29)
-#define BSP_EXTRA_ETH_RXD1_GPIO           (30)
+#define PANEL_ETH_PHY_ADDRESS         (1)
+#define PANEL_ETH_PHY_RESET_GPIO      (51)
+#define PANEL_ETH_MDC_GPIO            (31)
+#define PANEL_ETH_MDIO_GPIO           (52)
+#define PANEL_ETH_RMII_CLOCK_GPIO     (50)
+#define PANEL_ETH_TX_EN_GPIO          (49)
+#define PANEL_ETH_TXD0_GPIO           (34)
+#define PANEL_ETH_TXD1_GPIO           (35)
+#define PANEL_ETH_CRS_DV_GPIO         (28)
+#define PANEL_ETH_RXD0_GPIO           (29)
+#define PANEL_ETH_RXD1_GPIO           (30)
 
-#define BSP_EXTRA_RS485_UART              UART_NUM_1
-#define BSP_EXTRA_RS485_RX_BUFFER_SIZE    (2048)
-#define BSP_EXTRA_RS485_TX_BUFFER_SIZE    (2048)
+#define PANEL_RS485_UART              UART_NUM_1
+#define PANEL_RS485_RX_BUFFER_SIZE    (2048)
+#define PANEL_RS485_TX_BUFFER_SIZE    (2048)
 
-static const char *TAG = "bsp_extra_periph";
+static const char *TAG = "panel_io";
 
 static bool s_relay_initialized;
 static uint8_t s_relay_states;
@@ -45,7 +45,7 @@ static portMUX_TYPE s_relay_lock = portMUX_INITIALIZER_UNLOCKED;
 static bool s_rs485_initialized;
 static bool s_ethernet_initializing;
 static portMUX_TYPE s_ethernet_lock = portMUX_INITIALIZER_UNLOCKED;
-static bsp_extra_ethernet_info_t s_ethernet_info = {
+static panel_ethernet_info_t s_ethernet_info = {
     .last_error = ESP_ERR_INVALID_STATE,
 };
 
@@ -59,30 +59,30 @@ static esp_event_handler_instance_t s_eth_ip_event_instance;
 
 static int relay_gpio(size_t relay_index)
 {
-    static const int relay_gpios[BSP_EXTRA_RELAY_COUNT] = {
-        BSP_EXTRA_RELAY_1_GPIO,
-        BSP_EXTRA_RELAY_2_GPIO,
+    static const int relay_gpios[PANEL_RELAY_COUNT] = {
+        PANEL_RELAY_1_GPIO,
+        PANEL_RELAY_2_GPIO,
     };
 
-    return relay_index < BSP_EXTRA_RELAY_COUNT ? relay_gpios[relay_index] : GPIO_NUM_NC;
+    return relay_index < PANEL_RELAY_COUNT ? relay_gpios[relay_index] : GPIO_NUM_NC;
 }
 
-esp_err_t bsp_extra_relay_init(void)
+esp_err_t panel_relay_init(void)
 {
     if (s_relay_initialized) {
         return ESP_OK;
     }
 
     gpio_config_t config = {
-        .pin_bit_mask = (1ULL << BSP_EXTRA_RELAY_1_GPIO) | (1ULL << BSP_EXTRA_RELAY_2_GPIO),
+        .pin_bit_mask = (1ULL << PANEL_RELAY_1_GPIO) | (1ULL << PANEL_RELAY_2_GPIO),
         .mode = GPIO_MODE_OUTPUT,
         .pull_up_en = GPIO_PULLUP_DISABLE,
         .pull_down_en = GPIO_PULLDOWN_ENABLE,
         .intr_type = GPIO_INTR_DISABLE,
     };
     ESP_RETURN_ON_ERROR(gpio_config(&config), TAG, "Configure relay GPIOs failed");
-    ESP_RETURN_ON_ERROR(gpio_set_level(BSP_EXTRA_RELAY_1_GPIO, 0), TAG, "Disable relay 1 failed");
-    ESP_RETURN_ON_ERROR(gpio_set_level(BSP_EXTRA_RELAY_2_GPIO, 0), TAG, "Disable relay 2 failed");
+    ESP_RETURN_ON_ERROR(gpio_set_level(PANEL_RELAY_1_GPIO, 0), TAG, "Disable relay 1 failed");
+    ESP_RETURN_ON_ERROR(gpio_set_level(PANEL_RELAY_2_GPIO, 0), TAG, "Disable relay 2 failed");
 
     taskENTER_CRITICAL(&s_relay_lock);
     s_relay_states = 0;
@@ -91,7 +91,7 @@ esp_err_t bsp_extra_relay_init(void)
     return ESP_OK;
 }
 
-esp_err_t bsp_extra_relay_set(size_t relay_index, bool enabled)
+esp_err_t panel_relay_set(size_t relay_index, bool enabled)
 {
     int gpio = relay_gpio(relay_index);
     ESP_RETURN_ON_FALSE(
@@ -101,7 +101,7 @@ esp_err_t bsp_extra_relay_set(size_t relay_index, bool enabled)
         "Invalid relay index: %u",
         (unsigned)relay_index
     );
-    ESP_RETURN_ON_ERROR(bsp_extra_relay_init(), TAG, "Relay initialization failed");
+    ESP_RETURN_ON_ERROR(panel_relay_init(), TAG, "Relay initialization failed");
     ESP_RETURN_ON_ERROR(gpio_set_level(gpio, enabled ? 1 : 0), TAG, "Set relay GPIO failed");
 
     taskENTER_CRITICAL(&s_relay_lock);
@@ -114,7 +114,7 @@ esp_err_t bsp_extra_relay_set(size_t relay_index, bool enabled)
     return ESP_OK;
 }
 
-bool bsp_extra_relay_get(size_t relay_index)
+bool panel_relay_get(size_t relay_index)
 {
     int gpio = relay_gpio(relay_index);
     if (gpio == GPIO_NUM_NC || !s_relay_initialized) {
@@ -238,7 +238,7 @@ static void ethernet_release_resources(void)
     }
 }
 
-esp_err_t bsp_extra_ethernet_init(void)
+esp_err_t panel_ethernet_init(void)
 {
     taskENTER_CRITICAL(&s_ethernet_lock);
     bool initialized = s_ethernet_info.initialized;
@@ -264,19 +264,19 @@ esp_err_t bsp_extra_ethernet_init(void)
     eth_phy_config_t phy_config = ETH_PHY_DEFAULT_CONFIG();
     eth_esp32_emac_config_t emac_config = ETH_ESP32_EMAC_DEFAULT_CONFIG();
 
-    emac_config.smi_gpio.mdc_num = BSP_EXTRA_ETH_MDC_GPIO;
-    emac_config.smi_gpio.mdio_num = BSP_EXTRA_ETH_MDIO_GPIO;
+    emac_config.smi_gpio.mdc_num = PANEL_ETH_MDC_GPIO;
+    emac_config.smi_gpio.mdio_num = PANEL_ETH_MDIO_GPIO;
     emac_config.clock_config.rmii.clock_mode = EMAC_CLK_EXT_IN;
-    emac_config.clock_config.rmii.clock_gpio = BSP_EXTRA_ETH_RMII_CLOCK_GPIO;
-    emac_config.emac_dataif_gpio.rmii.tx_en_num = BSP_EXTRA_ETH_TX_EN_GPIO;
-    emac_config.emac_dataif_gpio.rmii.txd0_num = BSP_EXTRA_ETH_TXD0_GPIO;
-    emac_config.emac_dataif_gpio.rmii.txd1_num = BSP_EXTRA_ETH_TXD1_GPIO;
-    emac_config.emac_dataif_gpio.rmii.crs_dv_num = BSP_EXTRA_ETH_CRS_DV_GPIO;
-    emac_config.emac_dataif_gpio.rmii.rxd0_num = BSP_EXTRA_ETH_RXD0_GPIO;
-    emac_config.emac_dataif_gpio.rmii.rxd1_num = BSP_EXTRA_ETH_RXD1_GPIO;
+    emac_config.clock_config.rmii.clock_gpio = PANEL_ETH_RMII_CLOCK_GPIO;
+    emac_config.emac_dataif_gpio.rmii.tx_en_num = PANEL_ETH_TX_EN_GPIO;
+    emac_config.emac_dataif_gpio.rmii.txd0_num = PANEL_ETH_TXD0_GPIO;
+    emac_config.emac_dataif_gpio.rmii.txd1_num = PANEL_ETH_TXD1_GPIO;
+    emac_config.emac_dataif_gpio.rmii.crs_dv_num = PANEL_ETH_CRS_DV_GPIO;
+    emac_config.emac_dataif_gpio.rmii.rxd0_num = PANEL_ETH_RXD0_GPIO;
+    emac_config.emac_dataif_gpio.rmii.rxd1_num = PANEL_ETH_RXD1_GPIO;
 
-    phy_config.phy_addr = BSP_EXTRA_ETH_PHY_ADDRESS;
-    phy_config.reset_gpio_num = BSP_EXTRA_ETH_PHY_RESET_GPIO;
+    phy_config.phy_addr = PANEL_ETH_PHY_ADDRESS;
+    phy_config.reset_gpio_num = PANEL_ETH_PHY_RESET_GPIO;
 
     s_eth_mac = esp_eth_mac_new_esp32(&emac_config, &mac_config);
     ESP_GOTO_ON_FALSE(s_eth_mac, ESP_ERR_NO_MEM, fail, TAG, "Create Ethernet MAC failed");
@@ -335,7 +335,7 @@ fail:
     return ret;
 }
 
-esp_err_t bsp_extra_ethernet_get_info(bsp_extra_ethernet_info_t *info)
+esp_err_t panel_ethernet_get_info(panel_ethernet_info_t *info)
 {
     ESP_RETURN_ON_FALSE(info, ESP_ERR_INVALID_ARG, TAG, "Ethernet info is NULL");
     taskENTER_CRITICAL(&s_ethernet_lock);
@@ -344,14 +344,14 @@ esp_err_t bsp_extra_ethernet_get_info(bsp_extra_ethernet_info_t *info)
     return ESP_OK;
 }
 
-esp_err_t bsp_extra_rs485_init(void)
+esp_err_t panel_rs485_init(void)
 {
     if (s_rs485_initialized) {
         return ESP_OK;
     }
 
     uart_config_t config = {
-        .baud_rate = BSP_EXTRA_RS485_BAUD_RATE,
+        .baud_rate = PANEL_RS485_BAUD_RATE,
         .data_bits = UART_DATA_8_BITS,
         .parity = UART_PARITY_DISABLE,
         .stop_bits = UART_STOP_BITS_1,
@@ -361,9 +361,9 @@ esp_err_t bsp_extra_rs485_init(void)
 
     ESP_RETURN_ON_ERROR(
         uart_driver_install(
-            BSP_EXTRA_RS485_UART,
-            BSP_EXTRA_RS485_RX_BUFFER_SIZE,
-            BSP_EXTRA_RS485_TX_BUFFER_SIZE,
+            PANEL_RS485_UART,
+            PANEL_RS485_RX_BUFFER_SIZE,
+            PANEL_RS485_TX_BUFFER_SIZE,
             0,
             NULL,
             0
@@ -372,35 +372,35 @@ esp_err_t bsp_extra_rs485_init(void)
         "Install RS485 UART driver failed"
     );
 
-    esp_err_t ret = uart_param_config(BSP_EXTRA_RS485_UART, &config);
+    esp_err_t ret = uart_param_config(PANEL_RS485_UART, &config);
     if (ret == ESP_OK) {
         ret = uart_set_pin(
-                  BSP_EXTRA_RS485_UART,
-                  BSP_EXTRA_RS485_TX_GPIO,
-                  BSP_EXTRA_RS485_RX_GPIO,
+                  PANEL_RS485_UART,
+                  PANEL_RS485_TX_GPIO,
+                  PANEL_RS485_RX_GPIO,
                   UART_PIN_NO_CHANGE,
                   UART_PIN_NO_CHANGE
               );
     }
     if (ret == ESP_OK) {
-        ret = uart_set_mode(BSP_EXTRA_RS485_UART, UART_MODE_UART);
+        ret = uart_set_mode(PANEL_RS485_UART, UART_MODE_UART);
     }
     if (ret != ESP_OK) {
-        uart_driver_delete(BSP_EXTRA_RS485_UART);
+        uart_driver_delete(PANEL_RS485_UART);
         return ret;
     }
 
-    uart_flush_input(BSP_EXTRA_RS485_UART);
+    uart_flush_input(PANEL_RS485_UART);
     s_rs485_initialized = true;
     return ESP_OK;
 }
 
-esp_err_t bsp_extra_rs485_write(const void *data, size_t size, size_t *bytes_written)
+esp_err_t panel_rs485_write(const void *data, size_t size, size_t *bytes_written)
 {
     ESP_RETURN_ON_FALSE(data && size > 0, ESP_ERR_INVALID_ARG, TAG, "Invalid RS485 TX buffer");
-    ESP_RETURN_ON_ERROR(bsp_extra_rs485_init(), TAG, "RS485 initialization failed");
+    ESP_RETURN_ON_ERROR(panel_rs485_init(), TAG, "RS485 initialization failed");
 
-    int written = uart_write_bytes(BSP_EXTRA_RS485_UART, data, size);
+    int written = uart_write_bytes(PANEL_RS485_UART, data, size);
     ESP_RETURN_ON_FALSE(written >= 0, ESP_FAIL, TAG, "RS485 write failed");
     if (bytes_written) {
         *bytes_written = (size_t)written;
@@ -408,12 +408,12 @@ esp_err_t bsp_extra_rs485_write(const void *data, size_t size, size_t *bytes_wri
     return written == (int)size ? ESP_OK : ESP_ERR_INVALID_SIZE;
 }
 
-esp_err_t bsp_extra_rs485_read(void *data, size_t size, size_t *bytes_read, uint32_t timeout_ms)
+esp_err_t panel_rs485_read(void *data, size_t size, size_t *bytes_read, uint32_t timeout_ms)
 {
     ESP_RETURN_ON_FALSE(data && size > 0, ESP_ERR_INVALID_ARG, TAG, "Invalid RS485 RX buffer");
-    ESP_RETURN_ON_ERROR(bsp_extra_rs485_init(), TAG, "RS485 initialization failed");
+    ESP_RETURN_ON_ERROR(panel_rs485_init(), TAG, "RS485 initialization failed");
 
-    int read = uart_read_bytes(BSP_EXTRA_RS485_UART, data, size, pdMS_TO_TICKS(timeout_ms));
+    int read = uart_read_bytes(PANEL_RS485_UART, data, size, pdMS_TO_TICKS(timeout_ms));
     ESP_RETURN_ON_FALSE(read >= 0, ESP_FAIL, TAG, "RS485 read failed");
     if (bytes_read) {
         *bytes_read = (size_t)read;

@@ -118,7 +118,7 @@ bool SpecAnalyzer::run(void)
     dsps_wind_hann_f32(_wind, N_SAMPLES);
     ESP_UTILS_LOGI("FFT and window initialized");
 
-    esp_err_t audio_ret = bsp_extra_codec_init();
+    esp_err_t audio_ret = factory_codec_init();
     if (audio_ret != ESP_OK) {
         ESP_UTILS_LOGE("Audio codec init failed: %s", esp_err_to_name(audio_ret));
         close();
@@ -126,7 +126,7 @@ bool SpecAnalyzer::run(void)
     }
 
     // Keep all four serialized slots and extract MIC1/MIC2 after the read.
-    audio_ret = bsp_extra_codec_set_voice_fs(
+    audio_ret = factory_codec_set_voice_fs(
         CODEC_VOICE_SAMPLE_RATE,
         CODEC_DEFAULT_BIT_WIDTH,
         TDM_SLOT_COUNT,
@@ -260,7 +260,7 @@ bool SpecAnalyzer::pause()
         }
     }
 
-    (void)bsp_extra_codec_dev_stop();
+    (void)factory_codec_dev_stop();
     if (_mic_label) {
         lv_label_set_text(_mic_label, "Microphone paused");
     }
@@ -276,9 +276,9 @@ bool SpecAnalyzer::resume()
         return true;
     }
 
-    esp_err_t ret = bsp_extra_codec_init();
+    esp_err_t ret = factory_codec_init();
     if (ret == ESP_OK) {
-        ret = bsp_extra_codec_set_voice_fs(
+        ret = factory_codec_set_voice_fs(
                   CODEC_VOICE_SAMPLE_RATE,
                   CODEC_DEFAULT_BIT_WIDTH,
                   TDM_SLOT_COUNT,
@@ -307,7 +307,7 @@ bool SpecAnalyzer::resume()
     );
     if (task_ret != pdPASS) {
         _audio_task_running = false;
-        (void)bsp_extra_codec_dev_stop();
+        (void)factory_codec_dev_stop();
         if (_mic_label) lv_label_set_text(_mic_label, "Microphone unavailable");
         return false;
     }
@@ -332,7 +332,7 @@ void SpecAnalyzer::audio_fft_task(void *pvParameters)
     TickType_t last_slot_log_tick = xTaskGetTickCount();
 
     while (app->_audio_task_running) {
-        esp_err_t ret = bsp_extra_i2s_read(
+        esp_err_t ret = factory_i2s_read(
             app->_raw_data,
             expected_bytes,
             &bytes_read,

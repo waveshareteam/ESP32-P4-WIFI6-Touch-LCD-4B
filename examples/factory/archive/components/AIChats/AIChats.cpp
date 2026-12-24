@@ -17,7 +17,7 @@
 #include <utility>
 #include <vector>
 
-#include "bsp_board_extra.h"
+#include "factory_audio.h"
 #include "decoder/impl/esp_opus_dec.h"
 #include "encoder/impl/esp_opus_enc.h"
 #include "esp_heap_caps.h"
@@ -1545,7 +1545,7 @@ bool AIChats::ensureAudioReady()
     stopActivationPrompt();
     shutdownAudio();
 
-    esp_err_t ret = bsp_extra_codec_set_voice_fs(
+    esp_err_t ret = factory_codec_set_voice_fs(
         DEVICE_AUDIO_SAMPLE_RATE, 16, 4, BIT(0)
     );
     if (ret != ESP_OK) {
@@ -1797,7 +1797,7 @@ void AIChats::shutdownAudio()
     if (_pcm_queue) {
         xQueueReset(_pcm_queue);
     }
-    (void)bsp_extra_codec_dev_stop();
+    (void)factory_codec_dev_stop();
 }
 
 bool AIChats::setAudioModes(bool wake_word, bool voice)
@@ -2502,7 +2502,7 @@ void AIChats::inputAudio()
             continue;
         }
         size_t bytes_read = 0;
-        esp_err_t ret = bsp_extra_i2s_read(
+        esp_err_t ret = factory_i2s_read(
             device_mono, input_bytes, &bytes_read, 100
         );
         if (ret == ESP_OK && bytes_read > 0 && _audio_processor) {
@@ -2830,7 +2830,7 @@ void AIChats::playAudio()
             size_t written = 0;
             size_t write_size =
                 playback_samples * 2 * sizeof(int16_t);
-            esp_err_t write_ret = bsp_extra_i2s_write(
+            esp_err_t write_ret = factory_i2s_write(
                 stereo, write_size, &written, 200
             );
             if (write_ret == ESP_OK && written == write_size) {

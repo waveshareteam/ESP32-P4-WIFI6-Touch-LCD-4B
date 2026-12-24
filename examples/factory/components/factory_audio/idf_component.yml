@@ -1,0 +1,20 @@
+dependencies:
+  idf:
+    version: ">=5.5.6"
+
+  espressif/esp_codec_dev:
+    version: "2.0.0-beta5"
+    public: true
+
+  chmorgan/esp-audio-player:
+    version: "1.1.0"
+    public: true
+
+  chmorgan/esp-file-iterator:
+    version: "1.0.0"
+    public: true
+
+description: Audio playback and voice capture for the factory application
+targets:
+- esp32p4
+version: 0.0.2

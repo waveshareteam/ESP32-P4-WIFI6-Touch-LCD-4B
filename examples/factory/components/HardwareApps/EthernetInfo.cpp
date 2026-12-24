@@ -10,7 +10,7 @@
 #include <string.h>
 
 #include "HardwareUI.hpp"
-#include "bsp_board_peripherals.h"
+#include "panel_io.h"
 #include "esp_brookesia.hpp"
 #include "esp_netif_ip_addr.h"
 
@@ -88,7 +88,7 @@ EthernetInfo::~EthernetInfo()
 bool EthernetInfo::run()
 {
     if (_init_result != ESP_OK) {
-        _init_result = bsp_extra_ethernet_init();
+        _init_result = panel_ethernet_init();
     }
     createUi();
     refresh();
@@ -108,7 +108,7 @@ bool EthernetInfo::close()
 
 bool EthernetInfo::init()
 {
-    _init_result = bsp_extra_ethernet_init();
+    _init_result = panel_ethernet_init();
     return true;
 }
 
@@ -212,8 +212,8 @@ void EthernetInfo::refresh()
         return;
     }
 
-    bsp_extra_ethernet_info_t info = {};
-    bsp_extra_ethernet_get_info(&info);
+    panel_ethernet_info_t info = {};
+    panel_ethernet_get_info(&info);
 
     const char *status = "Starting";
     uint32_t status_color = hardware_ui::COLOR_WARNING;
@@ -287,7 +287,7 @@ void EthernetInfo::refreshButtonCallback(lv_event_t *event)
 {
     auto *instance = static_cast<EthernetInfo *>(lv_event_get_user_data(event));
     if (instance) {
-        instance->_init_result = bsp_extra_ethernet_init();
+        instance->_init_result = panel_ethernet_init();
         instance->refresh();
     }
 }

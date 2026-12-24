@@ -11,7 +11,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "bsp/esp-bsp.h"
+#include "managed_display.h"
 #include "cbin_font.h"
 #include "misc/cache/instance/lv_image_cache.h"
 #include "esp_heap_caps.h"
@@ -26,7 +26,7 @@ namespace {
 
 constexpr uint32_t TICK_MS = 33;
 constexpr char TAG[] = "XiaozhiUi";
-constexpr char COMMON_FONT_PATH[] = BSP_SPIFFS_MOUNT_POINT "/xiaozhi/font.bin";
+constexpr char COMMON_FONT_PATH[] = "/spiffs/xiaozhi/font.bin";
 constexpr size_t MAX_COMMON_FONT_SIZE = 4 * 1024 * 1024;
 // Preserve the reference orb UI geometry at the LCD-4B's 720-square scale.
 constexpr int SCREEN = 720;
@@ -475,12 +475,12 @@ bool XiaozhiUi::loadTextFont()
         return false;
     }
     fclose(file);
-    if (!bsp_display_lock(-1)) {
+    if (esp_lv_adapter_lock(-1) != ESP_OK) {
         heap_caps_free(data);
         return false;
     }
     lv_font_t *font = cbin_font_create(data);
-    bsp_display_unlock();
+    esp_lv_adapter_unlock();
     if (!font) {
         heap_caps_free(data);
         return false;
@@ -492,9 +492,9 @@ bool XiaozhiUi::loadTextFont()
 
 void XiaozhiUi::releaseTextFont()
 {
-    if (_cbin_font && bsp_display_lock(-1)) {
+    if (_cbin_font && esp_lv_adapter_lock(-1) == ESP_OK) {
         cbin_font_delete(_cbin_font);
-        bsp_display_unlock();
+        esp_lv_adapter_unlock();
     }
     _cbin_font = nullptr;
     heap_caps_free(_font_data);

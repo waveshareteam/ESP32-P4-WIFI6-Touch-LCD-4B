@@ -7,7 +7,7 @@
 #include "lvgl.h"
 #include "esp_brookesia.hpp"
 
-#include "bsp/touch.h"
+#include "video_storage.h"
 #include "esp_lib_utils.h"
 #include "esp_check.h"
 #include "esp_heap_caps.h"
@@ -20,22 +20,22 @@
 
 LV_IMG_DECLARE(img_app_vedioplayer);
 
-#define DISPLAY_WIDTH  BSP_LCD_H_RES
-#define DISPLAY_HEIGHT BSP_LCD_V_RES
+#define DISPLAY_WIDTH  LCD4B_WIDTH
+#define DISPLAY_HEIGHT LCD4B_HEIGHT
 #define ALIGN_UP(num, align) (((num) + ((align) - 1)) & ~((align) - 1))
 #define STATUS_ICON_COLOR 0x4F8BFF
 #define STATUS_HINT_COLOR 0xA0A3B1
 
-#if CONFIG_BSP_LCD_COLOR_FORMAT_RGB565
+#if CONFIG_FACTORY_LCD_COLOR_FORMAT_RGB565
 #define VIDEO_JPEG_PIXEL_FORMAT JPEG_PIXEL_FORMAT_RGB565_LE
 #define VIDEO_PPA_COLOR_MODE    PPA_SRM_COLOR_MODE_RGB565
 #define VIDEO_BYTES_PER_PIXEL   2
-#elif CONFIG_BSP_LCD_COLOR_FORMAT_RGB888
+#elif CONFIG_FACTORY_LCD_COLOR_FORMAT_RGB888
 #define VIDEO_JPEG_PIXEL_FORMAT JPEG_PIXEL_FORMAT_RGB888
 #define VIDEO_PPA_COLOR_MODE    PPA_SRM_COLOR_MODE_RGB888
 #define VIDEO_BYTES_PER_PIXEL   3
 #else
-#error "Unsupported BSP LCD color format"
+#error "Unsupported LCD color format"
 #endif
 
 namespace esp_brookesia::apps
@@ -84,7 +84,7 @@ namespace esp_brookesia::apps
     {
         ESP_UTILS_LOGD("Run");
         is_paused = false;
-        bsp_display_lock(-1);
+        esp_lv_adapter_lock(-1);
         lv_obj_set_style_bg_color(lv_scr_act(), lv_color_black(), LV_PART_MAIN);
         lv_obj_set_style_bg_opa(lv_scr_act(), LV_OPA_COVER, LV_PART_MAIN);
         if (sd_mounted) {
@@ -93,7 +93,7 @@ namespace esp_brookesia::apps
             showStatus(LV_SYMBOL_SD_CARD, "No microSD card",
                        "Insert a FAT-formatted microSD card with AVI videos in the avi folder.");
         }
-        bsp_display_unlock();
+        esp_lv_adapter_unlock();
 
         if (!sd_mounted)
         {
@@ -102,22 +102,22 @@ namespace esp_brookesia::apps
 
         if (getAviFileList("/sdcard/avi") != ESP_OK || avi_file_count == 0)
         {
-            bsp_display_lock(-1);
+            esp_lv_adapter_lock(-1);
             showStatus(LV_SYMBOL_VIDEO, "No AVI videos",
                        "Copy MJPEG AVI files to the avi folder on the microSD card.");
-            bsp_display_unlock();
+            esp_lv_adapter_unlock();
             return true;
         }
 
-        bsp_display_lock(-1);
+        esp_lv_adapter_lock(-1);
         clearStatus();
-        bsp_display_unlock();
+        esp_lv_adapter_unlock();
 
         if (!startPlaybackTask()) {
-            bsp_display_lock(-1);
+            esp_lv_adapter_lock(-1);
             showStatus(LV_SYMBOL_WARNING, "Video player unavailable",
                        "Could not start playback. Check the card and restart the device.");
-            bsp_display_unlock();
+            esp_lv_adapter_unlock();
             return true;
         }
         return true;
@@ -191,9 +191,9 @@ namespace esp_brookesia::apps
         releaseJpegOutputBuffer();
         deinitDisplayBypass();
 
-        bsp_display_lock(-1);
+        esp_lv_adapter_lock(-1);
         clearStatus();
-        bsp_display_unlock();
+        esp_lv_adapter_unlock();
 
         if (avi_file_list)
         {
@@ -212,7 +212,7 @@ namespace esp_brookesia::apps
     bool VideoPlayer::init()
     {
         ESP_UTILS_LOGD("Init");
-        if (bsp_sdcard_mount() == ESP_OK)
+        if (video_storage_mount() == ESP_OK)
         {
             sd_mounted = true;
             ESP_UTILS_LOGD("SD card mounted successfully");
@@ -396,7 +396,8 @@ namespace esp_brookesia::apps
             ESP_RETURN_ON_ERROR(ppa_register_client(&ppa_srm_config, &ppa_srm_handle), ESP_UTILS_LOG_TAG, "Register PPA SRM failed");
         }
 
-        ESP_RETURN_ON_ERROR(bsp_touch_new(NULL, &touch_handle), ESP_UTILS_LOG_TAG, "Create touch handle failed");
+        touch_handle = managed_display_touch();
+        ESP_RETURN_ON_FALSE(touch_handle, ESP_ERR_INVALID_STATE, ESP_UTILS_LOG_TAG, "Missing managed touch device");
 
         ESP_RETURN_ON_ERROR(esp_lv_adapter_set_dummy_draw(display, true), ESP_UTILS_LOG_TAG, "Enable dummy draw failed");
         dummy_enabled = true;
@@ -611,7 +612,7 @@ namespace esp_brookesia::apps
         }
 
         size_t bytes_written = 0;
-        esp_err_t ret = bsp_extra_i2s_write(
+        esp_err_t ret = factory_i2s_write(
             data->data,
             data->data_bytes,
             &bytes_written,
@@ -638,7 +639,7 @@ namespace esp_brookesia::apps
         const uint32_t sample_rate = rate ? rate : CODEC_DEFAULT_SAMPLE_RATE;
         const uint32_t bit_width = bits ? bits : CODEC_DEFAULT_BIT_WIDTH;
         const i2s_slot_mode_t mode = (ch <= 1) ? I2S_SLOT_MODE_MONO : I2S_SLOT_MODE_STEREO;
-        esp_err_t ret = bsp_extra_codec_set_fs(sample_rate, bit_width, mode);
+        esp_err_t ret = factory_codec_set_fs(sample_rate, bit_width, mode);
         if (ret != ESP_OK) {
             ESP_LOGW(ESP_UTILS_LOG_TAG, "Audio clock setup failed: %s", esp_err_to_name(ret));
         }
@@ -683,9 +684,9 @@ namespace esp_brookesia::apps
     {
         VideoPlayer *self = static_cast<VideoPlayer *>(arg);
         bool request_close = false;
-        self->audio_ready = (bsp_extra_codec_init() == ESP_OK);
+        self->audio_ready = (factory_codec_init() == ESP_OK);
         if (self->audio_ready) {
-            esp_err_t volume_ret = bsp_extra_codec_volume_set(CODEC_DEFAULT_VOLUME, nullptr);
+            esp_err_t volume_ret = factory_codec_volume_set(CODEC_DEFAULT_VOLUME, nullptr);
             if (volume_ret != ESP_OK) {
                 ESP_LOGW(ESP_UTILS_LOG_TAG, "Set video volume failed: %s", esp_err_to_name(volume_ret));
             }
@@ -714,7 +715,7 @@ namespace esp_brookesia::apps
         if (avi_player_init(cfg, &self->avi_player_handle) != ESP_OK)
         {
             ESP_LOGE(ESP_UTILS_LOG_TAG, "avi_player_init failed");
-            (void)bsp_extra_codec_dev_stop();
+            (void)factory_codec_dev_stop();
             self->audio_ready = false;
             self->play_task_handle = nullptr;
             if (self->close_wait_task) {
@@ -730,7 +731,7 @@ namespace esp_brookesia::apps
             avi_player_deinit(self->avi_player_handle);
             self->avi_player_handle = nullptr;
             self->deinitDisplayBypass();
-            (void)bsp_extra_codec_dev_stop();
+            (void)factory_codec_dev_stop();
             self->audio_ready = false;
             self->play_task_handle = nullptr;
             if (self->close_wait_task) {
@@ -792,7 +793,7 @@ namespace esp_brookesia::apps
         avi_player_play_stop(self->avi_player_handle);
         avi_player_deinit(self->avi_player_handle);
         self->avi_player_handle = nullptr;
-        (void)bsp_extra_codec_dev_stop();
+        (void)factory_codec_dev_stop();
         self->audio_ready = false;
         self->deinitDisplayBypass();
 

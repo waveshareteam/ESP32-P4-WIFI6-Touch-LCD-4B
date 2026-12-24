@@ -7,7 +7,7 @@
 #include "lvgl.h"
 #include "esp_brookesia.hpp"
 
-#include "bsp/touch.h"
+#include "esp_board_manager.h"
 #include "esp_lib_utils.h"
 #include "esp_check.h"
 #include "esp_err.h"
@@ -36,16 +36,16 @@ LV_IMG_DECLARE(img_app_camera);
 
 #define ALIGN_UP(num, align) (((num) + ((align) - 1)) & ~((align) - 1))
 
-#if CONFIG_BSP_LCD_COLOR_FORMAT_RGB565
+#if CONFIG_FACTORY_LCD_COLOR_FORMAT_RGB565
 #define CAMERA_VIDEO_FMT V4L2_PIX_FMT_RGB565
 #define CAMERA_PPA_COLOR_MODE PPA_SRM_COLOR_MODE_RGB565
 #define CAMERA_BYTES_PER_PIXEL 2
-#elif CONFIG_BSP_LCD_COLOR_FORMAT_RGB888
+#elif CONFIG_FACTORY_LCD_COLOR_FORMAT_RGB888
 #define CAMERA_VIDEO_FMT V4L2_PIX_FMT_RGB24
 #define CAMERA_PPA_COLOR_MODE PPA_SRM_COLOR_MODE_RGB888
 #define CAMERA_BYTES_PER_PIXEL 3
 #else
-#error "Unsupported BSP LCD color format"
+#error "Unsupported LCD color format"
 #endif
 
 
@@ -119,26 +119,26 @@ namespace esp_brookesia::apps
     {
         ESP_UTILS_LOGD("Run");
 
-        bsp_display_lock(-1);
+        esp_lv_adapter_lock(-1);
         lv_obj_clean(lv_scr_act());
         lv_obj_set_style_bg_color(lv_scr_act(), lv_color_black(), LV_PART_MAIN);
         lv_obj_set_style_bg_opa(lv_scr_act(), LV_OPA_COVER, LV_PART_MAIN);
         _status_label = lv_label_create(lv_scr_act());
         lv_obj_null_on_delete(&_status_label);
         lv_label_set_text(_status_label, "Camera");
-        lv_obj_set_width(_status_label, BSP_LCD_H_RES);
+        lv_obj_set_width(_status_label, LCD4B_WIDTH);
         lv_obj_set_style_text_align(_status_label, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN);
         lv_obj_set_style_text_font(_status_label, &lv_font_montserrat_30, LV_PART_MAIN);
         lv_obj_set_style_text_color(_status_label, lv_color_white(), LV_PART_MAIN);
         lv_obj_align(_status_label, LV_ALIGN_CENTER, 0, 0);
-        bsp_display_unlock();
+        esp_lv_adapter_unlock();
 
         if (!startPreview()) {
-            bsp_display_lock(-1);
+            esp_lv_adapter_lock(-1);
             if (_status_label) {
                 lv_label_set_text(_status_label, "camera error");
             }
-            bsp_display_unlock();
+            esp_lv_adapter_unlock();
         }
 
         return true;
@@ -157,12 +157,12 @@ namespace esp_brookesia::apps
         ESP_UTILS_LOGD("Close");
         requestStopPreview();
 
-        bsp_display_lock(-1);
+        esp_lv_adapter_lock(-1);
         lv_async_call_cancel(closeOnLvgl, this);
         if (_status_label) {
             lv_obj_del(_status_label);
         }
-        bsp_display_unlock();
+        esp_lv_adapter_unlock();
         return true;
     }
 
@@ -228,36 +228,14 @@ namespace esp_brookesia::apps
             return ESP_OK;
         }
 
-        ESP_RETURN_ON_ERROR(bsp_i2c_init(), ESP_UTILS_LOG_TAG, "Acquire shared camera I2C bus failed");
-        i2c_master_bus_handle_t i2c_handle = bsp_i2c_get_handle();
-        ESP_RETURN_ON_FALSE(i2c_handle != nullptr, ESP_ERR_INVALID_STATE, ESP_UTILS_LOG_TAG,
-                            "Shared camera I2C bus handle is missing");
-
-        esp_video_init_csi_config_t csi_config[] = {
-            {
-                .sccb_config = {
-                    .init_sccb = false,
-                    .i2c_handle = i2c_handle,
-                    .freq = CONFIG_BSP_I2C_CLK_SPEED_HZ,
-                },
-                .reset_pin = GPIO_NUM_NC,
-                .pwdn_pin = GPIO_NUM_NC,
-                // The DSI display already owns the shared MIPI PHY supply (LDO3).
-                .dont_init_ldo = true,
-            },
-        };
-
-        esp_video_init_config_t cam_config = {
-            .csi = csi_config,
-        };
-
-        esp_err_t ret = esp_video_init(&cam_config);
+        // The board shares the display LDO and touch I2C bus with CSI.
+        esp_err_t ret = esp_board_manager_init_device_by_name("camera");
         if (ret == ESP_OK || ret == ESP_ERR_INVALID_STATE) {
             _video_driver_initialized = true;
             return ESP_OK;
         }
 
-        ESP_LOGE(ESP_UTILS_LOG_TAG, "esp_video_init failed: %s", esp_err_to_name(ret));
+        ESP_LOGE(ESP_UTILS_LOG_TAG, "Camera initialization failed: %s", esp_err_to_name(ret));
         return ret;
     }
 
@@ -424,7 +402,8 @@ namespace esp_brookesia::apps
             ESP_RETURN_ON_ERROR(ppa_register_client(&ppa_srm_config, &_ppa_srm_handle), ESP_UTILS_LOG_TAG, "Register PPA SRM failed");
         }
 
-        ESP_RETURN_ON_ERROR(bsp_touch_new(NULL, &_touch_handle), ESP_UTILS_LOG_TAG, "Create touch handle failed");
+        _touch_handle = managed_display_touch();
+        ESP_RETURN_ON_FALSE(_touch_handle, ESP_ERR_INVALID_STATE, ESP_UTILS_LOG_TAG, "Missing managed touch device");
 
         ESP_RETURN_ON_ERROR(esp_lv_adapter_set_dummy_draw(_display, true), ESP_UTILS_LOG_TAG, "Enable dummy draw failed");
         _dummy_enabled = true;
@@ -509,8 +488,8 @@ namespace esp_brookesia::apps
             return ESP_FAIL;
         }
 
-        const uint32_t display_w = BSP_LCD_H_RES;
-        const uint32_t display_h = BSP_LCD_V_RES;
+        const uint32_t display_w = LCD4B_WIDTH;
+        const uint32_t display_h = LCD4B_HEIGHT;
         CoverCropConfig crop = computeCoverCrop(_camera_width, _camera_height, display_w, display_h);
 
         ppa_srm_oper_config_t srm_config = {};
@@ -593,10 +572,10 @@ namespace esp_brookesia::apps
         stopDummyPreview();
         releaseCameraBuffers();
 
-        const bool gui_locked = bsp_display_lock(-1);
+        const bool gui_locked = esp_lv_adapter_lock(-1) == ESP_OK;
         if (gui_locked && request_close && !_preview_stop_requested) {
             // Keep the swipe that closed the preview from reaching the launcher.
-            lv_indev_wait_release(bsp_display_get_input_dev());
+            lv_indev_wait_release(managed_display_input());
             if (lv_async_call(closeOnLvgl, this) != LV_RESULT_OK) {
                 ESP_LOGE(ESP_UTILS_LOG_TAG, "Queue camera close failed");
             }
@@ -607,7 +586,7 @@ namespace esp_brookesia::apps
         }
         _preview_active = false;
         if (gui_locked) {
-            bsp_display_unlock();
+            esp_lv_adapter_unlock();
         }
 
         vTaskDelete(NULL);
@@ -619,7 +598,7 @@ namespace esp_brookesia::apps
         if (camera->_preview_stop_requested) {
             return;
         }
-        if (auto *touch = bsp_display_get_input_dev()) {
+        if (auto *touch = managed_display_input()) {
             lv_indev_reset(touch, nullptr);
         }
         if (!camera->notifyCoreClosed()) {
