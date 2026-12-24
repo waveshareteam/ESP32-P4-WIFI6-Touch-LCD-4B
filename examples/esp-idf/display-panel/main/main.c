@@ -19,7 +19,7 @@
 // Function to fill the screen with a specific color and clear previous content
 void fill_screen_with_color(lv_color_t color)
 {
-    lv_obj_t *scr = lv_scr_act();                             // Get the active screen
+    lv_obj_t *scr = lv_screen_active();                             // Get the active screen
     lv_obj_clean(scr);                                        // Clear the screen (removes all objects)
     lv_obj_set_style_bg_color(scr, color, LV_PART_MAIN);      // Set the background color
     lv_obj_set_style_bg_opa(scr, LV_OPA_COVER, LV_PART_MAIN); // Ensure full opacity
@@ -28,7 +28,7 @@ void fill_screen_with_color(lv_color_t color)
 // Function to handle touch input and draw black points on the screen
 void touch_event_handler(lv_event_t *e)
 {
-    lv_indev_t *indev = lv_indev_get_act(); // Get the active input device
+    lv_indev_t *indev = lv_indev_active(); // Get the active input device
     if (indev == NULL) return; // Check if the input device is valid
 
     lv_point_t touch_point;
@@ -38,7 +38,7 @@ void touch_event_handler(lv_event_t *e)
     if (touch_point.x >= 0 && touch_point.x < LCD4B_WIDTH && touch_point.y >= 0 && touch_point.y < LCD4B_HEIGHT)
     {
         // Create a small black square (pixel-like) at the touch point
-        lv_obj_t *pixel = lv_obj_create(lv_scr_act());
+        lv_obj_t *pixel = lv_obj_create(lv_screen_active());
         lv_obj_set_size(pixel, 8, 8);                                   // Set the size for a larger pixel effect
         lv_obj_set_style_radius(pixel, 0, LV_PART_MAIN);                // No rounding for sharp square corners
         lv_obj_set_style_bg_color(pixel, LV_COLOR_BLACK, LV_PART_MAIN); // Set color to black
@@ -84,7 +84,7 @@ void app_main(void)
     fill_screen_with_color(LV_COLOR_WHITE);
 
     // Create an enlarged touch area to capture all touch events
-    lv_obj_t *touch_area = lv_obj_create(lv_scr_act());
+    lv_obj_t *touch_area = lv_obj_create(lv_screen_active());
     lv_obj_set_size(touch_area, LCD4B_WIDTH, LCD4B_HEIGHT);
     lv_obj_align(touch_area, LV_ALIGN_CENTER, 0, 0); // Center it on the screen
 
@@ -95,8 +95,8 @@ void app_main(void)
     lv_obj_add_event_cb(touch_area, touch_area_event_handler, LV_EVENT_ALL, NULL);
 
     // Disable scrolling for the entire screen
-    lv_obj_clear_flag(lv_scr_act(), LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_clear_flag(lv_scr_act(), LV_OBJ_FLAG_SCROLL_CHAIN_HOR);
-    lv_obj_clear_flag(lv_scr_act(), LV_OBJ_FLAG_SCROLL_CHAIN_VER);
+    lv_obj_remove_flag(lv_screen_active(), LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_remove_flag(lv_screen_active(), LV_OBJ_FLAG_SCROLL_CHAIN_HOR);
+    lv_obj_remove_flag(lv_screen_active(), LV_OBJ_FLAG_SCROLL_CHAIN_VER);
     esp_lv_adapter_unlock();
 }

@@ -5,11 +5,6 @@ dependencies:
   managed_audio:
     path: ../../common/managed_audio
   idf: ">=5.5.6"
-  espressif/esp_lvgl_adapter:
-    version: "0.6.3"
-  lvgl/lvgl:
-    version: "9.3.0"
-    public: true
   espressif/usb:
     version: "^1.0.0"
     rules:
