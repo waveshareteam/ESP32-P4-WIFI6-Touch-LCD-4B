@@ -1,0 +1,7 @@
+dependencies:
+  espressif/esp_lvgl_adapter:
+    version: "~0.6"
+    public: true
+  lvgl/lvgl:
+    version: ">=9,<10"
+    public: true

@@ -13,7 +13,7 @@ Shows an OV5647 MIPI-CSI camera preview on the display.
 
 ## How to Run
 
-1. Install Arduino-ESP32 3.3.11 and select ESP32P4 Dev Module.
+1. Install Arduino-ESP32 3.3.12, select ESP32P4 Dev Module and use the [bundled libraries](../../libraries/).
 2. Enable PSRAM, select 32 MB flash, and select Chip Variant v3.00 or newer.
 3. Connect the camera and upload `06_Camera_Preview.ino`.
 

@@ -16,7 +16,7 @@ include tests or examples nested inside components.
 | [wifi-station](wifi-station/) | `05_wifistation` | Station-mode Wi-Fi through ESP32-C6 | SSID/password and compatible C6 firmware |
 | [audio-codec](audio-codec/) | `06_I2SCodec` | ES8311 playback/audio path | Main-board audio hardware |
 | [lcd-color-test](lcd-color-test/) | `07_color_panel` | Display color test | Main-board display |
-| [display-panel](display-panel/) | `08_lvgl_display_panel` | BSP-backed display/touch UI | Main-board display and touch |
+| [display-panel](display-panel/) | `08_lvgl_display_panel` | LVGL 9 display and touch via Board Manager | Main-board display and touch |
 | [lvgl-v9](lvgl-v9/) | `10_lvgl_demo_v9` | LVGL 9 demonstration | Main-board display and touch |
 | [usb-extended-screen](usb-extended-screen/) | `12_usb_extend_screen` | USB display/audio/touch composition | USB host and device configuration |
 | [ethernet](ethernet/) | `13_ethernetbasic` | IP101 Ethernet | Matching ESP32-P4-86-Panel-ETH-2RO assembly |
@@ -48,9 +48,15 @@ or `build/` output.
 
 ## Board support
 
-Display, touch and audio use the shared `waveshare/waveshare_boards` definition through
-Board Manager or the product BSP compatibility layer. The board package selects
-the matching panel initialization and timing.
+Select `esp32_p4_wifi6_touch_lcd_4b` in every project. Board Manager initializes
+devices on demand, detects JD9365DA or ST7703 and applies the panel timing.
+Keep [common](common/) alongside the examples. Display, audio and factory builds
+load components from this directory.
+
+`display-panel` and `lvgl-v9` use LVGL 9.3.0. The USB example decodes JPEGs
+directly into DSI frame buffers. The I2C console retains runtime bus selection,
+and the SD card example keeps its own power, formatting and pull-up settings
+through the native drivers.
 
 ## Hardware limits
 

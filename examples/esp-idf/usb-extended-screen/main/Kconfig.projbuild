@@ -30,6 +30,11 @@ menu "Example Configuration"
     endmenu
 
     menu "USB extend screen configuration"
+        config USB_EXTEND_SCREEN_BUFFERS
+            int "Number of DSI frame buffers used by the USB decoder"
+            default 3
+            range 1 3
+
         config USB_EXTEND_SCREEN_HEIGHT
             int "USB extend screen height"
             default 720 if IDF_TARGET_ESP32P4

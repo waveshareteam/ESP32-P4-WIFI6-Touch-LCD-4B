@@ -19,7 +19,7 @@
 #include <utility>
 #include <vector>
 
-#include "bsp_board_extra.h"
+#include "factory_audio.h"
 #include "decoder/impl/esp_opus_dec.h"
 #include "encoder/impl/esp_opus_enc.h"
 #include "esp_heap_caps.h"
@@ -1679,12 +1679,12 @@ bool XiaozhiApp::ensureAudioReady()
     stopActivationPrompt();
     shutdownAudio();
 
-    esp_err_t ret = bsp_extra_codec_set_voice_fs(
+    esp_err_t ret = factory_codec_set_voice_fs(
         DEVICE_AUDIO_SAMPLE_RATE,
         16,
         CODEC_VOICE_INPUT_CHANNELS,
-        BSP_EXTRA_ES7210_TDM_ALL_SLOTS_MASK,
-        BSP_EXTRA_ES7210_PHYSICAL_CONNECTED_MIC_MASK
+        FACTORY_ES7210_TDM_ALL_SLOTS_MASK,
+        FACTORY_ES7210_PHYSICAL_CONNECTED_MIC_MASK
     );
     if (ret != ESP_OK) {
         setError(ret, "Configure audio codec");
@@ -1954,7 +1954,7 @@ void XiaozhiApp::shutdownAudio()
     if (_pcm_queue) {
         xQueueReset(_pcm_queue);
     }
-    (void)bsp_extra_codec_dev_stop();
+    (void)factory_codec_dev_stop();
 }
 
 bool XiaozhiApp::setAudioModes(bool wake_word, bool voice)
@@ -2696,7 +2696,7 @@ void XiaozhiApp::inputAudio()
             continue;
         }
         size_t bytes_read = 0;
-        esp_err_t ret = bsp_extra_i2s_read(
+        esp_err_t ret = factory_i2s_read(
             device_tdm, input_bytes, &bytes_read, 100
         );
         if (ret == ESP_OK && bytes_read > 0 && _audio_processor) {
@@ -3075,7 +3075,7 @@ void XiaozhiApp::playAudio()
             size_t written = 0;
             size_t write_size =
                 playback_samples * 2 * sizeof(int16_t);
-            esp_err_t write_ret = bsp_extra_i2s_write(
+            esp_err_t write_ret = factory_i2s_write(
                 stereo, write_size, &written, 200
             );
             if (write_ret == ESP_OK && written == write_size) {

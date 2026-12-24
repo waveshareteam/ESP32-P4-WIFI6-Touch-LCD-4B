@@ -8,7 +8,7 @@
 
 #include "HardwareUI.hpp"
 #include "nvs.h"
-#include "bsp_board_peripherals.h"
+#include "panel_io.h"
 #include "esp_brookesia.hpp"
 
 #ifdef ESP_UTILS_LOG_TAG
@@ -23,7 +23,7 @@ namespace esp_brookesia::apps {
 namespace {
 
 constexpr size_t RELAY_COUNT = 2;
-static_assert(RELAY_COUNT == BSP_EXTRA_RELAY_COUNT, "RelayControl and BSP relay counts must match");
+static_assert(RELAY_COUNT == PANEL_RELAY_COUNT, "RelayControl and panel relay counts must match");
 constexpr uint8_t RELAY_STATE_MASK = (1U << RELAY_COUNT) - 1U;
 constexpr char RELAY_NVS_NAMESPACE[] = "relay_control";
 constexpr char RELAY_NVS_STATE_KEY[] = "output_state";
@@ -84,7 +84,7 @@ uint8_t RelayControl::getRelayStates() const
 {
     uint8_t states = 0;
     for (size_t i = 0; i < RELAY_COUNT; ++i) {
-        if (bsp_extra_relay_get(i)) {
+        if (panel_relay_get(i)) {
             states |= static_cast<uint8_t>(1U << i);
         }
     }
@@ -184,10 +184,10 @@ esp_err_t RelayControl::restoreRelayStates()
         );
     }
 
-    esp_err_t gpio_result = bsp_extra_relay_init();
+    esp_err_t gpio_result = panel_relay_init();
     if (gpio_result == ESP_OK) {
         for (size_t i = 0; i < RELAY_COUNT; ++i) {
-            esp_err_t ret = bsp_extra_relay_set(i, (states & (1U << i)) != 0);
+            esp_err_t ret = panel_relay_set(i, (states & (1U << i)) != 0);
             if (ret != ESP_OK && gpio_result == ESP_OK) {
                 gpio_result = ret;
             }
@@ -290,7 +290,7 @@ void RelayControl::createUi()
 
         _switches[i] = lv_switch_create(panel);
         lv_obj_set_size(_switches[i], 92, 48);
-        if (bsp_extra_relay_get(i)) {
+        if (panel_relay_get(i)) {
             lv_obj_add_state(_switches[i], LV_STATE_CHECKED);
         }
         lv_obj_set_style_bg_color(
@@ -335,7 +335,7 @@ void RelayControl::syncRelayUi()
         if (!_switches[i]) {
             continue;
         }
-        if (bsp_extra_relay_get(i)) {
+        if (panel_relay_get(i)) {
             lv_obj_add_state(_switches[i], LV_STATE_CHECKED);
         } else {
             lv_obj_remove_state(_switches[i], LV_STATE_CHECKED);
@@ -368,7 +368,7 @@ void RelayControl::updateRelayUi(size_t index)
         return;
     }
 
-    bool enabled = bsp_extra_relay_get(index);
+    bool enabled = panel_relay_get(index);
     lv_label_set_text(_state_labels[index], enabled ? "ON" : "OFF");
     lv_obj_set_style_text_color(
         _state_labels[index],
@@ -389,7 +389,7 @@ void RelayControl::handleSwitch(lv_obj_t *target)
         }
 
         bool enabled = lv_obj_has_state(target, LV_STATE_CHECKED);
-        esp_err_t ret = bsp_extra_relay_set(i, enabled);
+        esp_err_t ret = panel_relay_set(i, enabled);
         if (ret != ESP_OK) {
             _updating = true;
             if (enabled) {

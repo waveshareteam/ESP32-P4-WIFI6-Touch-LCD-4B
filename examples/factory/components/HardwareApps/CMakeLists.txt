@@ -6,7 +6,8 @@ file(GLOB_RECURSE PROJ_SRCS_CPP ${PROJ_SRC}/*.cpp)
 idf_component_register(
     SRCS ${PROJ_SRCS_C} ${PROJ_SRCS_CPP}
     INCLUDE_DIRS ${PROJ_SRC}
-    REQUIRES brookesia_core bsp_extra nvs_flash
+    REQUIRES brookesia_core esp_netif nvs_flash
+    PRIV_REQUIRES esp_driver_gpio esp_driver_uart esp_eth esp_event esp_timer
 )
 
 set_source_files_properties(

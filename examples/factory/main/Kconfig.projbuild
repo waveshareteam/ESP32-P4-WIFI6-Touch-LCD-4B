@@ -1,0 +1,10 @@
+menu "Factory media"
+    choice FACTORY_LCD_COLOR_FORMAT
+        prompt "Video and camera pixel format"
+        default FACTORY_LCD_COLOR_FORMAT_RGB565
+        config FACTORY_LCD_COLOR_FORMAT_RGB565
+            bool "RGB565"
+        config FACTORY_LCD_COLOR_FORMAT_RGB888
+            bool "RGB888"
+    endchoice
+endmenu

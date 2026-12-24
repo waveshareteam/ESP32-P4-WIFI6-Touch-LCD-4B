@@ -1,9 +1,9 @@
 ## IDF Component Manager Manifest File
 dependencies:
   waveshare/waveshare_boards:
-    version: ">=0.3.1"
-  esp32_p4_wifi6_touch_lcd_4b:
-    path: ../../../factory/components/esp32_p4_wifi6_touch_lcd_4b
+    version: "0.3.9"
+  managed_display:
+    path: ../../common/managed_display
   idf: ">=5.5.6"
   espressif/esp_lvgl_adapter:
     version: "0.6.3"

@@ -6,7 +6,8 @@ file(GLOB_RECURSE PROJ_SRCS_CPP ${PROJ_SRC}/*.cpp)
 idf_component_register(
     SRCS  ${PROJ_SRCS_C} ${PROJ_SRCS_CPP}
     INCLUDE_DIRS ${PROJ_SRC}
-    REQUIRES brookesia_core esp32_p4_wifi6_touch_lcd_4b driver esp_lcd esp_lcd_touch esp_lvgl_adapter esp_driver_ppa esp_new_jpeg avi_player bsp_extra)
+    REQUIRES brookesia_core managed_display driver esp_lcd esp_lcd_touch esp_lvgl_adapter esp_driver_ppa esp_new_jpeg avi_player factory_audio
+    PRIV_REQUIRES esp_board_manager esp_driver_sdmmc fatfs esp_hw_support)
 
 set_source_files_properties(
     ${PROJ_SRCS_CPP}

@@ -4,6 +4,7 @@
 #define DISPLAYS_CONFIG_H
 #include <Arduino_GFX_Library.h>
 #include "i2c.h"
+#include <lcd4b_pins.h>
 
 struct DisplayConfig
 {
@@ -35,7 +36,7 @@ struct DisplayConfig
 
 // The panel backlight is driven by active-low PWM on GPIO26. GPIO33 is not
 // connected on this board revision and must not be configured.
-#define LCD4B_BACKLIGHT_PIN ((int8_t)26)
+#define LCD4B_BACKLIGHT_PIN ((int8_t)lcd4b::backlight)
 #define LCD4B_BACKLIGHT_FREQ 5000
 #define LCD4B_BACKLIGHT_RES 10
 
@@ -117,10 +118,10 @@ const DisplayConfig SCREEN_DEFAULT = {
     .rst_pin = -1,
     .init_cmds = vendor_specific_init_default,
     .init_cmds_size = sizeof(vendor_specific_init_default) / sizeof(lcd_init_cmd_t),
-    .i2c_sda_pin = 7,
-    .i2c_scl_pin = 8,
+    .i2c_sda_pin = lcd4b::sda,
+    .i2c_scl_pin = lcd4b::scl,
     .i2c_clock_speed = 100000,
-    .lcd_rst = 27,
+    .lcd_rst = lcd4b::lcd_reset,
 };
 
 inline const DisplayConfig& display_cfg = SCREEN_DEFAULT;

@@ -12,13 +12,18 @@
   "factory_firmware": { "esp_idf": "v5.5.6" },
   "board_manager": { "board": "esp32_p4_wifi6_touch_lcd_4b" },
   "overrides": {
+    "ci_routing": {
+      "global_build_patterns": [
+        "examples/esp-idf/common/managed_audio/**",
+        "examples/esp-idf/common/managed_display/**"
+      ],
+      "esp_idf_shared_patterns": ["examples/esp-idf/common/sdkconfig.defaults"]
+    },
     "markdown_audit": {
       "classification_rules": [
         {
           "category": "first_party_wrapper",
           "patterns": [
-            "examples/factory/components/esp32_p4_wifi6_touch_lcd_4b/README.md",
-            "examples/factory/components/esp32_p4_wifi6_touch_lcd_4b/README_ZH.md",
             "examples/factory/tools/README.md",
             "examples/factory/tools/README_ZH.md",
             "examples/arduino/libraries/board_config/README.md",

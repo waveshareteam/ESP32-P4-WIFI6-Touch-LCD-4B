@@ -12,7 +12,7 @@
 
 ## 怎么运行
 
-使用 ESP-IDF v5.5.6 或 v6.1；Board Manager 会解析 `waveshare/waveshare_boards` >=0.3.1 和 `espressif/esp_board_manager` >=0.7.5 依赖。
+使用 ESP-IDF v5.5.6 或 v6.1，工程使用 LVGL 9.3.0。工程固定使用 `waveshare/waveshare_boards` 0.3.9，由板包引入 ESP Board Manager。
 
 ```bash
 python -m pip install --upgrade esp-bmgr-assist

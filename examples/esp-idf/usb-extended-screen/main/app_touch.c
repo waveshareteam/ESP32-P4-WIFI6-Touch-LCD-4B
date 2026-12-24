@@ -10,8 +10,8 @@
 #include "freertos/task.h"
 #include "esp_log.h"
 #include "esp_check.h"
-#include "bsp/esp-bsp.h"
-#include "bsp/touch.h"
+#include "esp_board_manager.h"
+#include "dev_lcd_touch.h"
 #include "esp_lcd_touch.h"
 #include "app_usb.h"
 #include "usb_descriptors.h"
@@ -83,7 +83,10 @@ static void app_touch_task(void *arg)
 
 esp_err_t app_touch_init(void)
 {
-    ESP_RETURN_ON_ERROR(bsp_touch_new(NULL, &tp), TAG, "initialize touch failed");
+    dev_lcd_touch_handles_t *touch;
+    ESP_RETURN_ON_ERROR(esp_board_manager_init_device_by_name("lcd_touch"), TAG, "Initialize touch");
+    ESP_RETURN_ON_ERROR(esp_board_manager_get_device_handle("lcd_touch", (void **)&touch), TAG, "Get GT911");
+    tp = touch->touch_handle;
     BaseType_t created = xTaskCreate(app_touch_task, "app_touch_task", 4096, NULL,
                                      CONFIG_TOUCH_TASK_PRIORITY, NULL);
     ESP_RETURN_ON_FALSE(created == pdPASS, ESP_ERR_NO_MEM, TAG, "create touch task failed");

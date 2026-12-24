@@ -2,7 +2,9 @@ idf_component_register(
     SRCS "main.cpp"
     INCLUDE_DIRS "."
     REQUIRES
-        bsp_extra
+        factory_audio
+        managed_display
+        esp_board_manager
         brookesia_core
         brookesia_app_calculator
         Camera

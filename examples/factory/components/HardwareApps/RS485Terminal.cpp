@@ -11,7 +11,7 @@
 #include <string.h>
 
 #include "HardwareUI.hpp"
-#include "bsp_board_peripherals.h"
+#include "panel_io.h"
 #include "esp_brookesia.hpp"
 
 #ifdef ESP_UTILS_LOG_TAG
@@ -67,7 +67,7 @@ RS485Terminal::~RS485Terminal()
 bool RS485Terminal::run()
 {
     if (_init_result != ESP_OK) {
-        _init_result = bsp_extra_rs485_init();
+        _init_result = panel_rs485_init();
     }
     createUi();
     startWorker();
@@ -96,7 +96,7 @@ bool RS485Terminal::init()
         _init_result = ESP_ERR_NO_MEM;
         return false;
     }
-    _init_result = bsp_extra_rs485_init();
+    _init_result = panel_rs485_init();
     return true;
 }
 
@@ -287,7 +287,7 @@ void RS485Terminal::worker()
         TickType_t now = xTaskGetTickCount();
         if (_auto_send.load() && (int32_t)(now - next_send) >= 0) {
             size_t bytes_written = 0;
-            if (bsp_extra_rs485_write(
+            if (panel_rs485_write(
                     AUTO_MESSAGE,
                     sizeof(AUTO_MESSAGE) - 1,
                     &bytes_written
@@ -298,7 +298,7 @@ void RS485Terminal::worker()
         }
 
         size_t bytes_read = 0;
-        if (bsp_extra_rs485_read(
+        if (panel_rs485_read(
                 receive_buffer,
                 sizeof(receive_buffer),
                 &bytes_read,

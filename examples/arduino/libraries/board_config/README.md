@@ -2,11 +2,13 @@
 
 # LCD-4B Arduino display helper
 
-This product-owned helper supplies the LCD-4B board layer used by the bundled
-Arduino sketches. It configures the 720 x 720 ST7703 two-lane MIPI-DSI panel,
-LCD reset on GPIO27, active-low PWM backlight on GPIO26, and the shared I2C bus
-on GPIO7/GPIO8. GPIO33 is 0R NC and is not configured. The helper applies Arduino-ESP32 LEDC output
-inversion so its brightness polarity matches the published LCD-4B BSP.
+Install [lcd4b_pins](../lcd4b_pins/) alongside this library. The mapping follows
+[waveshare_boards 0.3.9](https://github.com/waveshareteam/waveshare_boards/tree/v0.3.9/boards/esp32_p4_wifi6_touch_lcd_4b).
+The sketches use native Arduino drivers and require no `idf.py bmgr` step.
+
+Arduino retains the ST7703 initialization sequence, GPIO27 reset, active-low
+backlight on GPIO26 and I2C0. Audio uses I2S0 and 100 kHz Wire. The SD sketch
+mounts the card in one-bit mode.
 
 The GT911 helper deliberately does not drive the touch INT or RST pins. It
 probes I2C address `0x5D` and then `0x14`, uses the responding address, and

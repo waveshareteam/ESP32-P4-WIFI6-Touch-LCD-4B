@@ -9,7 +9,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "bsp/esp-bsp.h"
+#include "managed_display.h"
 #include "cbin_font.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
@@ -25,7 +25,7 @@ namespace {
 
 constexpr char TAG[] = "XiaozhiUi";
 constexpr char COMMON_FONT_PATH[] =
-    BSP_SPIFFS_MOUNT_POINT "/xiaozhi/font.bin";
+    "/spiffs/xiaozhi/font.bin";
 constexpr size_t MAX_COMMON_FONT_SIZE = 4 * 1024 * 1024;
 constexpr int TOP_BAR_HEIGHT = 54;
 constexpr int SUBTITLE_SINGLE_HEIGHT = 62;

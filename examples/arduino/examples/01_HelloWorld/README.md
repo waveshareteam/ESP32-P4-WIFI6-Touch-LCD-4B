@@ -12,7 +12,7 @@ Initializes the MIPI-DSI display and shows a basic Arduino_GFX screen.
 
 ## How to Run
 
-1. Install Arduino-ESP32 3.3.11 and select ESP32P4 Dev Module.
+1. Install Arduino-ESP32 3.3.12, select ESP32P4 Dev Module and use the [bundled libraries](../../libraries/).
 2. Set PSRAM to Enabled, Flash Size to 32 MB, and Chip Variant to v3.00 or newer.
 3. Open `01_HelloWorld.ino` and upload it.
 

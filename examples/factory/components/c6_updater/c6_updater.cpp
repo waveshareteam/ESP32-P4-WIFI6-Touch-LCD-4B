@@ -34,7 +34,7 @@ constexpr size_t kUploadChunkBytes = 1024;
 constexpr size_t kHostedChunkBytes = 1024;
 constexpr TickType_t kChunkTimeout = pdMS_TO_TICKS(3000);
 constexpr size_t kVersionBytes = sizeof(((esp_app_desc_t *)nullptr)->version);
-constexpr char kBundledImagePath[] = CONFIG_BSP_SPIFFS_MOUNT_POINT "/c6/esp_hosted-3.0.10.bin";
+constexpr char kBundledImagePath[] = "/spiffs/c6/esp_hosted-3.0.10.bin";
 constexpr const char *kBundledImageSha256 = FACTORY_C6_BUNDLED_SHA256;
 
 const char *expected_project_name()

@@ -22,7 +22,8 @@
 #include "lvgl.h"
 #include "others/snapshot/lv_snapshot.h"
 
-#include "bsp/esp-bsp.h"
+#include "esp_board_manager.h"
+#include "managed_display.h"
 #include "c6_updater.hpp"
 #include "esp_brookesia.hpp"
 #include "factory_diagnostics.hpp"
@@ -77,7 +78,7 @@ void command_status()
     uint32_t width = 0;
     uint32_t height = 0;
     char active_name[48] = "launcher";
-    if (bsp_display_lock(pdMS_TO_TICKS(500))) {
+    if (esp_lv_adapter_lock(pdMS_TO_TICKS(500)) == ESP_OK) {
         lv_display_t *display = lv_display_get_default();
         if (display) {
             width = lv_display_get_horizontal_resolution(display);
@@ -87,7 +88,7 @@ void command_status()
         if (active) {
             snprintf(active_name, sizeof(active_name), "%s", active->getName());
         }
-        bsp_display_unlock();
+        esp_lv_adapter_unlock();
     }
 
     response("STATUS model=%d revision=%d cores=%d idf=%s heap=%u psram=%u flash=%u flash_result=%s display=%lux%lu panel=%s panel_identified=%s",
@@ -96,7 +97,7 @@ void command_status()
              static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_SPIRAM)),
              static_cast<unsigned>(flash_size), esp_err_to_name(flash_ret),
              static_cast<unsigned long>(width), static_cast<unsigned long>(height),
-             bsp_display_get_panel_name(), bsp_display_panel_is_identified() ? "yes" : "no");
+             managed_display_panel_name(), managed_display_identified() ? "yes" : "no");
     response("ACTIVE_APP name=%s", active_name);
     wifi_ap_record_t access_point{};
     const esp_err_t wifi_ret = esp_wifi_sta_get_ap_info(&access_point);
@@ -109,8 +110,8 @@ void command_status()
 
 void command_i2c()
 {
-    i2c_master_bus_handle_t bus = bsp_i2c_get_handle();
-    if (!bus) {
+    i2c_master_bus_handle_t bus = nullptr;
+    if (esp_board_manager_get_periph_handle("i2c_master", reinterpret_cast<void **>(&bus)) != ESP_OK || !bus) {
         response("I2C result=not_initialized");
         return;
     }
@@ -139,14 +140,14 @@ void command_c6_version()
 
 void command_touch()
 {
-    if (!bsp_display_lock(pdMS_TO_TICKS(500))) {
+    if (esp_lv_adapter_lock(pdMS_TO_TICKS(500)) != ESP_OK) {
         response("TOUCH result=display_lock_timeout");
         return;
     }
 
-    lv_indev_t *input = bsp_display_get_input_dev();
+    lv_indev_t *input = managed_display_input();
     if (!input) {
-        bsp_display_unlock();
+        esp_lv_adapter_unlock();
         response("TOUCH result=input_not_initialized");
         return;
     }
@@ -154,7 +155,7 @@ void command_touch()
     lv_point_t point{};
     lv_indev_get_point(input, &point);
     const lv_indev_state_t state = lv_indev_get_state(input);
-    bsp_display_unlock();
+    esp_lv_adapter_unlock();
     response("TOUCH source=lvgl state=%s x=%ld y=%ld",
              state == LV_INDEV_STATE_PRESSED ? "pressed" : "released",
              static_cast<long>(point.x), static_cast<long>(point.y));
@@ -205,14 +206,14 @@ void write_base64_capture(const uint8_t *data, size_t size)
 
 void command_capture()
 {
-    if (!bsp_display_lock(pdMS_TO_TICKS(1000))) {
+    if (esp_lv_adapter_lock(pdMS_TO_TICKS(1000)) != ESP_OK) {
         response("CAPTURE result=display_lock_timeout");
         return;
     }
 
     lv_obj_t *screen = lv_screen_active();
     lv_draw_buf_t *snapshot = screen ? lv_snapshot_take(screen, LV_COLOR_FORMAT_RGB565) : nullptr;
-    bsp_display_unlock();
+    esp_lv_adapter_unlock();
     if (!snapshot) {
         response("CAPTURE result=snapshot_failed");
         return;
@@ -261,7 +262,7 @@ void command_app(const char *name, bool close = false)
         response("APP result=missing_name");
         return;
     }
-    if (!bsp_display_lock(pdMS_TO_TICKS(1000))) {
+    if (esp_lv_adapter_lock(pdMS_TO_TICKS(1000)) != ESP_OK) {
         response("APP name=%s result=display_lock_timeout", name);
         return;
     }
@@ -286,21 +287,21 @@ void command_app(const char *name, bool close = false)
         };
         started = s_state.phone->sendAppEvent(&event);
     }
-    bsp_display_unlock();
+    esp_lv_adapter_unlock();
     response("APP name=%s id=%d action=%s result=%s", name, id, close ? "close" : "start",
              started ? "queued" : "not_found_or_failed");
 }
 
 void command_music(const char *action)
 {
-    if (!bsp_display_lock(pdMS_TO_TICKS(1000))) {
+    if (esp_lv_adapter_lock(pdMS_TO_TICKS(1000)) != ESP_OK) {
         response("MUSIC result=display_lock_timeout");
         return;
     }
     auto *active = s_state.phone->getManager().getActiveApp();
     if (!active || strcmp(active->getName(), "MusicPlayer") != 0 ||
             lv_demo_music_get_track_count() == 0) {
-        bsp_display_unlock();
+        esp_lv_adapter_unlock();
         response("MUSIC result=open_music_first");
         return;
     }
@@ -313,13 +314,13 @@ void command_music(const char *action)
     } else if (command_equals(action, "pause")) {
         lv_demo_music_pause();
     } else if (!command_equals(action, "status")) {
-        bsp_display_unlock();
+        esp_lv_adapter_unlock();
         response("MUSIC result=use_play_pause_resume_next_or_status");
         return;
     }
     const unsigned tracks = lv_demo_music_get_track_count();
     const int state = audio_player_get_state();
-    bsp_display_unlock();
+    esp_lv_adapter_unlock();
     response("MUSIC request=%s tracks=%u state=%d", action, tracks, state);
 }
 

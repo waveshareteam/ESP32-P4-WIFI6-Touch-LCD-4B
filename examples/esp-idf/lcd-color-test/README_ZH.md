@@ -12,7 +12,7 @@
 
 ## 怎么运行
 
-支持的 ESP-IDF 版本以[产品配置](../../../.github/product.json)为准，Board Manager 使用共享板定义。
+使用 ESP-IDF v5.5.6 或 v6.1。工程固定使用 `waveshare/waveshare_boards` 0.3.9，由板包引入 ESP Board Manager。
 
 ```bash
 python -m pip install --upgrade esp-bmgr-assist

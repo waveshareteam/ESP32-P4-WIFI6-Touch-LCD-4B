@@ -12,8 +12,8 @@
 #define ESP_UTILS_LOG_TAG "BS:MusicPlayer"
 #include "esp_lib_utils.h"
 #include "sdkconfig.h"
-#include "bsp/esp-bsp.h"
-#include "bsp_board_extra.h"
+#include "managed_display.h"
+#include "factory_audio.h"
 #include "gui_music/lv_demo_music.h"
 #include "gui_music/lv_demo_music_main.h"
 #include <cstdlib>
@@ -22,7 +22,7 @@
 #include <strings.h>
 #include <sys/stat.h>
 
-#define MUSIC_DIR BSP_SPIFFS_MOUNT_POINT "/music"
+#define MUSIC_DIR "/spiffs/music"
 
 LV_IMG_DECLARE(img_app_musicplayer);
 
@@ -129,10 +129,10 @@ namespace esp_brookesia::apps
             return true;
         }
 
-        const esp_err_t result = bsp_extra_player_init();
+        const esp_err_t result = factory_player_init();
         if (result != ESP_OK) {
             ESP_LOGE(TAG, "Audio player initialization failed: %s", esp_err_to_name(result));
-            (void)bsp_extra_player_del();
+            (void)factory_player_del();
             releaseFileIterator();
             showStatus("Music player unavailable", "Audio could not start. Return to the launcher and try again.");
             return true;
@@ -213,7 +213,7 @@ namespace esp_brookesia::apps
             _demo_active = false;
         }
         if (_player_ready) {
-            const esp_err_t result = bsp_extra_player_del();
+            const esp_err_t result = factory_player_del();
             if (result != ESP_OK) {
                 ESP_LOGE(TAG, "Audio player cleanup failed: %s", esp_err_to_name(result));
             }

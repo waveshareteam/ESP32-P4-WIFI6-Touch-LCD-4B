@@ -4,7 +4,7 @@
 
 ## 功能
 
-构建 ESP32-P4-WIFI6-Touch-LCD-4B 出厂应用，并选择匹配的 ST7703 或 JD9365 显示配置。
+出厂应用使用 LVGL 9.4.0 运行 Brookesia 和小智。Board Manager 自动选择 ST7703 或 JD9365DA 显示配置。
 
 ## 硬件需求
 
@@ -12,7 +12,7 @@
 
 ## 怎么运行
 
-使用正式的出厂固件 ESP-IDF v5.5.6 环境；Board Manager 会解析 `waveshare/waveshare_boards` >=0.3.1 和 `espressif/esp_board_manager` >=0.7.5 依赖。
+使用 ESP-IDF v5.5.6 构建出厂工程。工程固定使用 `waveshare/waveshare_boards` 0.3.9，由板包引入 ESP Board Manager。
 
 ```bash
 python -m pip install --upgrade esp-bmgr-assist
@@ -39,4 +39,4 @@ idf.py -B build/rev3_x -DFACTORY_SILICON_PROFILE=rev3_x build
 
 ## 常见问题
 
-仓库也使用 v5.5.6 和 v6.1 构建 ESP-IDF 示例；请使用 [ESP-Hosted 工具](https://github.com/espressif/esp-hosted/blob/master/docs/tools.md)处理随附的 ESP32-C6 镜像。
+请保留 [共享组件](../esp-idf/common/README_ZH.md) 目录，并在本工程中单独运行选板命令。ESP32-C6 镜像的使用方法见[更新说明](tools/README_ZH.md)。

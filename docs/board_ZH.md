@@ -15,11 +15,11 @@
 | --- | --- |
 | 产品 | ESP32-P4-WIFI6-Touch-LCD-4B |
 | ESP-IDF 目标 | `esp32p4` |
-| 默认示例基线 | ESP32-P4 rev3.x / `postv3` 设置（`SELECTS_REV_LESS_V3=n`、3.00-3.99、250 MHz PSRAM） |
-| 维护固件 profile | 独立的 `rev1_3` 与 `rev3_x` Brookesia 芯片/配置 profile |
+| 默认示例基线 | ESP-IDF 示例使用 ESP32-P4 rev3.x，板包设置 PSRAM 为 200 MHz。Arduino 默认选择 `postv3` |
+| 出厂工程 | `rev1_x` 和 `rev3_x` 分别构建 |
 | Flash | 32 MB |
 | PSRAM | 32 MB；维护的 Brookesia 默认配置中为 Hex 模式 |
-| 显示屏 | 4 英寸、720 x 720、双通道 MIPI DSI、ST7703 |
+| 显示屏 | 4 英寸、720 x 720、双通道 MIPI DSI、ST7703 或 JD9365DA |
 | 触摸 | GT911 电容式触摸 |
 | 播放编解码器 | ES8311 |
 | 录音编解码器 | ES7210 |
@@ -33,19 +33,17 @@
 | --- | --- | --- |
 | LCD | 分辨率 | 720 x 720 |
 | LCD | 接口 | 双通道 MIPI DSI |
-| LCD | Registry BSP 3.0.1 中的 DSI 通道速率 | 每通道 480 Mbit/s |
+| LCD | DSI 通道速率 | 每通道 480 Mbit/s |
 | LCD | 复位 | GPIO27 |
 | LCD 背光 | PWM | GPIO26 |
 | LCD 背光 | 使能 | 未连接（0R NC；请勿配置 GPIO33） |
 | 触摸 / 共享控制总线 | SDA | GPIO7 |
 | 触摸 / 共享控制总线 | SCL | GPIO8 |
-| 触摸 | 复位 | 原理图有 GPIO23；Arduino 辅助库与已发布 BSP 3.0.1 均不驱动该引脚 |
-| 触摸 | 中断 | 仅测试点；未连接至 MCU GPIO，Arduino 辅助库与已发布 BSP 3.0.1 均不使用 |
+| 触摸 | 复位 | ESP-IDF 使用 GPIO23，低电平有效。Arduino 不驱动复位 |
+| 触摸 | 中断 | 两个框架均轮询读取 GT911 |
 
-本产品的 LCD 复位与触摸复位为独立信号。Arduino 辅助库有意不驱动 GT911 的 INT 或 RST：
-它先探测 I2C 地址 `0x5D`，再探测 `0x14`，以响应的地址初始化，并轮询触摸状态。已发布的 BSP
-3.0.1 使用同样行为。不要从另一块 Waveshare 开发板复制“共用复位”的假设。编译不能验证实体
-硬件上的地址选择时序或触摸输入。
+ESP-IDF 板包使用 I2C1。Arduino 在 I2C0 上依次探测 `0x5D` 和 `0x14`，保留 ST7703 初始化序列。
+两个框架都通过 GPIO27 复位 LCD。
 
 ### 音频
 
@@ -111,8 +109,8 @@ C6 的 SDIO/控制连接。信号级映射与时序由 Hosted 配置和匹配的
 当前官方产品文档将 RS485 接口描述为使用自动方向控制；因此应用仅使用 UART TX/RX，
 不使用单独的方向 GPIO。在依赖接收操作前，请确认实际底板版本。
 
-项目专用的继电器、以太网和 RS485 组合逻辑属于 `bsp_extra`；在没有匹配的共享开发板设计时，
-不应将其移入可复用的显示/触摸 BSP。
+4B 板定义未包含 86 面板的继电器、以太网和 RS485。出厂工程在
+[HardwareApps](../examples/factory/components/HardwareApps/) 中保留这些接口原有的控制逻辑。
 
 ### 历史 V1.3 RS485 差异
 
@@ -126,24 +124,18 @@ C6 的 SDIO/控制连接。信号级映射与时序由 Hosted 配置和匹配的
 不要在回环测试中将 RS485 A 与 B 短接。这会使差分总线失效。在方向控制和总线所有权明确前，
 不要连接另一个主动驱动的 RS485 适配器。
 
-## BSP 基线
+## 选板与芯片版本
 
-首方工程要求 ESP-IDF `>=5.5.6`、ESP Board Manager `>=0.7.5`，并使用已发布的
-`waveshare/waveshare_boards >=0.3.1`。产品 BSP 兼容层借用 Board Manager 管理的
-显示、触摸、音频和总线句柄，驱动继续由受管组件提供。
+ESP-IDF 示例和出厂工程固定使用 [waveshare_boards 0.3.9](https://github.com/waveshareteam/waveshare_boards/tree/v0.3.9/boards/esp32_p4_wifi6_touch_lcd_4b)。
+激活对应的 ESP-IDF 环境后，在各工程内运行 `idf.py bmgr -b esp32_p4_wifi6_touch_lcd_4b`。
+屏幕探测、GT911、ES8311、ES7210、摄像头和 SPIFFS 由 Board Manager 管理。
+[Arduino](../examples/arduino/README_ZH.md) 使用原生驱动和共享引脚映射。
 
-共享板定义提供 JD9365DA/8904ANT 和 ST7703 的原始初始化及时序。编解码器、LVGL
-适配层等具体依赖以各组件的 `idf_component.yml` 为准。
+[出厂工程](../examples/factory/README_ZH.md) 的芯片配置在板包默认值之后生效。
+`rev1_x` 对应 1.00 至 1.99，PSRAM 为 200 MHz。`rev3_x` 对应 3.00 至 3.99，PSRAM 为 250 MHz。
+两者共用板名和屏幕探测逻辑。请按芯片版本选择[出厂镜像](../firmware/README_ZH.md)，避免交叉烧录。
 
 ## 验证状态
-
-`rev1_3` 与 `rev3_x` 是芯片/配置 profile，不是已经验证的 PCB 电气版本。`rev1_3` 为
-覆盖芯片版本 1.00 至 1.99、使用 200 MHz PSRAM 基线；`rev3_x` 覆盖芯片版本 3.00 至 3.99
-（最高排他版本 4.00）、使用 250 MHz PSRAM 基线。二者的二进制不能交叉烧录。默认 ESP-IDF 示例和 Arduino 草图
-使用 `rev3_x`/post-v3，不会扩展为双矩阵；只有 Brookesia 继续构建两个 profile。v3.x
-profile 使用 `product.json` 声明的受支持 ESP-IDF 版本，出厂构建固定为 v5.5.6。
-现有主板原理图不足以证明这两个 profile 名称之间存在 PCB/电气差异；
-芯片探测或编译同样不能证明硬件兼容性。
 
 ### 由源材料支持
 
