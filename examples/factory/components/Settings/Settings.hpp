@@ -8,6 +8,7 @@
 #include "systems/phone/esp_brookesia_phone_app.hpp"
 #include "lvgl.h"
 #include "managed_display.h"
+#include "driver/i2c_master.h"
 #include "factory_audio.h"
 #include "./ui/AboutPage.hpp"
 #include "./ui/DisplayPage.hpp"
