@@ -12,7 +12,7 @@ An ESP32-P4-WIFI6-Touch-LCD-4B development board is required.
 
 ## How to Run
 
-Build the factory application with ESP-IDF v5.5.6. The project pins `waveshare/waveshare_boards` 0.3.9 and `espressif/esp_board_manager` 0.7.6.
+Build the factory application with ESP-IDF v5.5.6. The project pins `waveshare/waveshare_boards` 0.3.9, which pulls in ESP Board Manager.
 
 ```bash
 python -m pip install --upgrade esp-bmgr-assist

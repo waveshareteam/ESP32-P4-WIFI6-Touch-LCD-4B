@@ -12,7 +12,7 @@
 
 ## 怎么运行
 
-使用 ESP-IDF v5.5.6 构建出厂工程。工程已固定 `waveshare/waveshare_boards` 0.3.9 和 `espressif/esp_board_manager` 0.7.6。
+使用 ESP-IDF v5.5.6 构建出厂工程。工程固定使用 `waveshare/waveshare_boards` 0.3.9，由板包引入 ESP Board Manager。
 
 ```bash
 python -m pip install --upgrade esp-bmgr-assist

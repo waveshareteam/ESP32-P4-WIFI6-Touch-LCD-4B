@@ -12,7 +12,7 @@ An ESP32-P4-WIFI6-Touch-LCD-4B development board and access to a Wi-Fi network a
 
 ## How to Run
 
-Use ESP-IDF v5.5.6 or v6.1. The project pins `waveshare/waveshare_boards` 0.3.9 and `espressif/esp_board_manager` 0.7.6.
+Use ESP-IDF v5.5.6 or v6.1. The project pins `waveshare/waveshare_boards` 0.3.9, which pulls in ESP Board Manager.
 
 ```bash
 python -m pip install --upgrade esp-bmgr-assist

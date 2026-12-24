@@ -2,7 +2,6 @@
 dependencies:
   waveshare/waveshare_boards:
     version: "0.3.9"
-  espressif/esp_board_manager: "0.7.6"
   esp32_p4_wifi6_touch_lcd_4b:
     path: ../../../factory/components/esp32_p4_wifi6_touch_lcd_4b
   idf: ">=5.5.6"
